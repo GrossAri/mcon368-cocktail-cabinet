@@ -7,6 +7,9 @@ export const CELL = 20;
 export const TARGET = 20; // apples needed for the snake to win
 export const GROW = 3; // segments gained per apple
 export const PLACE_WINDOW = 300; // ticks the human has to place an apple (flipped)
+export const FLIPPED_SLOWDOWN = 3; // extra ticks per move for the computer's snake
+export const AI_SLIP = 0.1; // chance per move the computer snake misjudges and turns randomly (flipped)
+export const SKILLED_LEVEL = 5; // level at which the computer snake starts planning escape routes
 const DIRS = [
   { x: 0, y: -1 },
   { x: 1, y: 0 },
@@ -36,11 +39,14 @@ export class SnakeGame extends Game {
 
   // --- rules -----------------------------------------------------------
   get interval() {
-    return Math.max(4, 11 - this.level); // ticks between moves; speeds up each level
+    // ticks between moves; speeds up each level. The computer-driven snake (flipped) is slower so a human can keep up.
+    return Math.max(4, 11 - this.level) + (this.flipped ? FLIPPED_SLOWDOWN : 0);
   }
   get hungerLimit() {
     // measured in moves so it stays fair as the snake speeds up: 68 moves at level 1 (more than the board is wide), 53 at level 6
-    return this.interval * (68 - 3 * (this.level - 1));
+    // Flipped gives the snake a tighter clock (playtest: the computer was way too good).
+    const moves = this.flipped ? 44 - 2 * (this.level - 1) : 68 - 3 * (this.level - 1);
+    return this.interval * Math.max(24, moves);
   }
   inBounds(x, y) {
     return x >= 0 && y >= 0 && x < COLS && y < ROWS;
@@ -138,7 +144,7 @@ export class SnakeGame extends Game {
   }
 
   move() {
-    if (this.flipped) this.dir = this.aiChooseDir();
+    if (this.flipped) this.dir = this.rng.next() < AI_SLIP ? this.aiSlipDir() : this.aiChooseDir();
     else if (this.queue.length) this.dir = this.queue.shift();
 
     const head = this.snake[0];
@@ -193,7 +199,7 @@ export class SnakeGame extends Game {
     if (this.apple) {
       const path = this.pathTo(head, this.apple, blocked);
       if (path && path.length > 0) {
-        const skilled = this.level >= 3; // early levels chase greedily, later levels plan an escape
+        const skilled = this.level >= SKILLED_LEVEL; // early levels chase greedily, later levels plan an escape
         // A cautious snake refuses apples that would trap it, but gets desperate as it starves.
         const desperate = this.hunger > this.hungerLimit * 0.85;
         if (!skilled || desperate || this.pathIsSafe(path)) return path[0].d;
@@ -208,6 +214,11 @@ export class SnakeGame extends Game {
       if (!best || score > best.score) best = { score, d: o.d };
     }
     return best.d;
+  }
+
+  // A distracted move: any heading except a U-turn, ignoring danger (move() still enforces the rules).
+  aiSlipDir() {
+    return this.rng.pick(DIRS.filter((d) => !opposite(d, this.dir)));
   }
 
   pathTo(from, to, blocked) {
@@ -307,7 +318,7 @@ export const meta = {
   Game: SnakeGame,
   rules: {
     normal: 'Steer the snake and eat 20 apples. Hitting a wall or yourself ends the run. The computer drops apples only where you can reach them. The snake speeds up every 4 apples.',
-    flipped: 'The computer drives the snake. You drop one apple at a time on any empty square. The snake dies if it hits a wall or itself, or starves if it can’t reach your apple in time. Stall and the computer drops one for you. Early levels the snake is greedy; from level 3 it plans escape routes. Make it crash before it eats 20!',
+    flipped: 'The computer drives the snake. You drop one apple at a time on any empty square. The snake dies if it hits a wall or itself, or starves if it can’t reach your apple in time. Stall and the computer drops one for you. The snake is slower and sometimes slips; it stays greedy until level 5, when it starts planning escape routes. Make it crash before it eats 20!',
   },
   controls: {
     normal: [['Arrow keys / WASD', 'Steer'], ['Touch pad', 'Steer on phones']],

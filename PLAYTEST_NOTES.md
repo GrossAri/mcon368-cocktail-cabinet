@@ -27,7 +27,8 @@ Where played: the Netlify preview of PR #3, or `npm start` locally. Say which in
 - **Mode:** flipped (human places apples, computer plays the snake)
   **Observation:** The computer was way too good.
   **Feel:** too hard
-  **Status:** open
+  **Status:** addressed in COMMIT
+  **Polish note:** Flipped snake is now slower (+3 ticks/move), has a tighter hunger clock, slips 10% of moves, and only plans escape routes from level 5 (was 3). Normal mode untouched. Needs the student's replay to confirm the feel.
 
 ## Breakout
 
