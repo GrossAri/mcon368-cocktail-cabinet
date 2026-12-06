@@ -26,7 +26,7 @@ Where played: the Netlify preview of PR #3, or `npm start` locally. Say which in
 - **Mode:** flipped
   **Observation:** Computer way too good. Reacted instantly and never starved.
   **Feel:** too hard
-  **Status:** addressed in cba2164 (slower, tighter hunger clock, occasional slips, plans only from level 5); replay to confirm
+  **Status:** addressed in cba2164 (slower, tighter hunger clock, occasional slips, plans only from level 5); student liked it so far
 
 ## Breakout
 - **Mode:** normal
@@ -37,18 +37,18 @@ Where played: the Netlify preview of PR #3, or `npm start` locally. Say which in
 - **Mode:** flipped
   **Observation:** Computer couldn't compete. Deflector too low and wide; won in 90s. Start it higher/narrower, or have it rise/narrow as the CPU breaks bricks.
   **Feel:** too easy
-  **Status:** open
+  **Status:** addressed in 564c815: deflector starts higher (y 280) and narrower (90px), rises 2px and narrows 1px per brick the computer breaks; computer paddle slightly faster and more accurate
 
 ## Splat
 - **Mode:** normal
   **Observation:** Easy to pass 25 columns. Needs ~20% harder, maybe rising levels.
   **Feel:** too easy
-  **Status:** open
+  **Status:** addressed in 564c815: faster scrolling and tighter gaps at every level (shared by both modes)
 
 - **Mode:** flipped
   **Observation:** CPU passes 25 columns too easily. Make it harder for the CPU.
   **Feel:** too easy
-  **Status:** open
+  **Status:** addressed in 564c815: tighter gaps and faster scroll make it harder for the computer too (making its aim sloppier broke even easy layouts, so I left that alone)
 
 ## Asteroids
 - **Mode:** normal
@@ -65,18 +65,18 @@ Where played: the Netlify preview of PR #3, or `npm start` locally. Say which in
 - **Mode:** normal
   **Observation:** Very hard; switching launchers is tricky. ~25% easier.
   **Feel:** too hard
-  **Status:** open
+  **Status:** addressed in 564c815: about 25% fewer and slower enemy missiles; rules now say the nearest battery fires automatically
 
 - **Mode:** flipped
   **Observation:** Hard to tell when reload is done. Computer intercepts most missiles before mid-screen. ~10-15% easier.
   **Feel:** too hard, unclear
-  **Status:** open
+  **Status:** addressed in 564c815: reload meter with READY label; computer locks on, reacts and aims a bit worse
 
 ## Pong
 - **Mode:** normal
   **Observation:** Ball starts very slow and never gets fast; CPU slightly too accurate. Keep speeding the ball up; slow CPU reaction a little.
   **Feel:** too hard
-  **Status:** open
+  **Status:** addressed in 564c815: ball serves faster, keeps speeding up each hit (cap 16, was 9); computer reacts a bit slower
 
 - **Mode:** flipped
   **Observation:** Challenging but beatable once you learn the tricks. Keep the ball's angle steep; with a flat angle the computer can't be made to miss.
@@ -86,14 +86,14 @@ Where played: the Netlify preview of PR #3, or `npm start` locally. Say which in
 ## Imitation
 - **Observation:** On the Netlify preview, Firefox shows "can't open this page" (app.netlify.com refuses embedding). Couldn't reach flipped mode.
   **Feel:** bug
-  **Status:** open
+  **Status:** not a code bug: deploy previews are private, so the embedded page hit Netlify's login. Recheck on the public site
 
 ## Echo Heist
 - **Observation:** Same embedding error.
   **Feel:** bug
-  **Status:** open
+  **Status:** not a code bug: same cause as Imitation. Recheck on the public site
 
 ## Whole cabinet
 - **Observation:** No sound in any game, normal or flipped.
   **Feel:** bug
-  **Status:** open
+  **Status:** addressed in 564c815: sound effects for the six canvas games, plus a mute button (M). Echo Heist has its own sound; Imitation has none
