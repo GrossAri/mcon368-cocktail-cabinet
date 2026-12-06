@@ -1,5 +1,11 @@
 # Integrating Imitation and the Wave 2 game
 
+**Current state (integration/wave1-2):** both prototypes are on the cabinet menu as *embedded* games. `js/registry.js` lists them in `EMBEDDED` with an `embed` path; the shell (`js/main.js`) swaps the canvas for a same-origin `<iframe>` pointing at `prototypes/imitation/index.html` or `prototypes/wave2-original/index.html`. The prototypes' code is unchanged; they keep their own controls, sound and mode menus. Returning to the menu sets the iframe to `about:blank`, which stops the embedded page's timers, audio and any WebRTC connection. `prototypes/wave2-original/package.json` marks that folder as CommonJS so its Node tests still run under the root `"type": "module"` package.
+
+Why an iframe rather than a port: it was the lowest-risk way to integrate without rewriting either game. Known trade-offs: the shell's Pause/Flip buttons and the P/R/Esc shortcuts don't apply while focus is inside the iframe (use the game's own buttons, or the shell's Restart/Menu buttons); the shell's touch pad is hidden because each prototype has its own.
+
+The original plan below still applies if the student later wants a full port to the shared engine:
+
 Other workstreams own `prototypes/imitation/` and `prototypes/wave2-original/`; this branch does not touch them. When the student approves integration:
 
 1. Move the prototype's game logic into `js/games/<id>.js` as a class extending `Game` from `js/core/game.js` (see `docs/ARCHITECTURE.md` for the contract: `step(input)`, `draw(ctx)`, `hud()`, `result`) and export `meta`.

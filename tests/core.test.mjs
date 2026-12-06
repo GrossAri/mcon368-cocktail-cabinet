@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRng } from '../js/core/rng.js';
 import { angleDiff, circleRect, clamp } from '../js/core/util.js';
-import { GAMES, COMING_SOON, findGame } from '../js/registry.js';
+import { GAMES, EMBEDDED, CABINET, findGame } from '../js/registry.js';
 import { fakeCtx, idle, makeInput, run, started } from './helpers.mjs';
 
 test('rng is deterministic per seed and stays in range', () => {
@@ -25,10 +25,16 @@ test('util helpers', () => {
   assert.ok(!circleRect(20, 20, 3, 0, 0, 4, 4));
 });
 
-test('registry lists the six non-Imitation games and a locked Imitation slot', () => {
+test('registry lists six engine games plus embedded Imitation and Echo Heist', () => {
   assert.deepEqual(GAMES.map((g) => g.id).sort(), ['asteroids', 'breakout', 'missile', 'pong', 'snake', 'splat']);
-  assert.ok(COMING_SOON.some((g) => g.id === 'imitation'));
+  assert.deepEqual(EMBEDDED.map((g) => g.id), ['imitation', 'echoheist']);
+  assert.equal(CABINET.length, 8);
+  assert.equal(new Set(CABINET.map((g) => g.id)).size, 8, 'ids are unique');
   assert.equal(findGame('snake').title, 'Snake');
+  assert.equal(findGame('imitation').embed, 'prototypes/imitation/index.html');
+  for (const g of EMBEDDED) {
+    assert.ok(g.rules.length > 40 && g.modeNote.length > 20 && g.controls.length >= 1, g.id);
+  }
 });
 
 for (const meta of GAMES) {

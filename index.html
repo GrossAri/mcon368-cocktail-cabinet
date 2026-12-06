@@ -43,7 +43,7 @@
         </div>
       </div>
       <ul id="hud" class="hud" aria-label="Game status"></ul>
-      <div class="screen">
+      <div class="screen" id="screen">
         <canvas id="canvas" width="640" height="480" tabindex="0" role="img"
                 aria-label="Game screen. Rules and controls are listed below the game."></canvas>
         <div id="overlay" class="overlay" hidden>
@@ -54,6 +54,7 @@
           </div>
         </div>
       </div>
+      <iframe id="embed" class="embed" title="Game" hidden allow="autoplay; clipboard-write"></iframe>
       <div id="touch" class="touch" aria-label="Touch controls">
         <div class="dpad">
           <button type="button" data-key="ArrowUp" aria-label="Up">▲</button>
@@ -68,7 +69,7 @@
     </section>
   </main>
 
-  <footer>Wave 1 foundation &middot; Imitation and the Wave 2 original game plug in through <code>js/registry.js</code>.</footer>
+  <footer>Eight games: six built on the shared cabinet engine, plus Imitation and Echo Heist embedded from <code>prototypes/</code> (see <code>js/registry.js</code>).</footer>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { GAMES, COMING_SOON, findGame } from './registry.js';
+import { CABINET, findGame } from './registry.js';
 import { Input } from './core/input.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,10 +12,11 @@ const els = {
   dTitle: $('d-title'), dRules: $('d-rules'), dControls: $('d-controls'),
   hud: $('hud'), overlay: $('overlay'), oTitle: $('o-title'), oText: $('o-text'), oButtons: $('o-buttons'),
   title: $('stage-title'), live: $('live'), help: $('stage-help'),
+  screen: $('screen'), embed: $('embed'), touch: $('touch'),
 };
 
 let selected = null; // game meta chosen in the menu
-let current = null; // { meta, mode, game }
+let current = null; // { meta, mode, game } — game is null for embedded games
 let paused = false;
 let lastOverlayKey = '';
 let lastMessage = '';
@@ -25,7 +26,7 @@ const modeName = (m) => (m === 'flipped' ? 'Flipped' : 'Normal');
 
 // ---- menu -------------------------------------------------------------
 function buildMenu() {
-  for (const g of GAMES) {
+  for (const g of CABINET) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
@@ -40,27 +41,6 @@ function buildMenu() {
     li.append(b);
     els.list.append(li);
   }
-  for (const g of COMING_SOON) {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'card';
-    b.dataset.game = g.id;
-    b.style.setProperty('--accent', g.accent);
-    b.setAttribute('aria-disabled', 'true');
-    b.innerHTML = `<strong></strong><span></span>`;
-    b.querySelector('strong').textContent = `${g.title} (coming soon)`;
-    b.querySelector('span').textContent = g.tagline;
-    b.addEventListener('click', () => {
-      els.dTitle.textContent = `${g.title} is not on the cabinet yet`;
-      els.dRules.textContent = g.tagline;
-      els.dControls.replaceChildren();
-      els.modeSet.disabled = true;
-      els.play.disabled = true;
-    });
-    li.append(b);
-    els.list.append(li);
-  }
   document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => selected && renderDetails()));
   els.play.addEventListener('click', () => selected && play(selected, mode()));
 }
@@ -68,28 +48,33 @@ function buildMenu() {
 function select(meta) {
   selected = meta;
   els.list.querySelectorAll('.card').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.game === meta.id)));
-  els.modeSet.disabled = false;
+  els.modeSet.disabled = Boolean(meta.embed);
   els.play.disabled = false;
   renderDetails();
 }
 
+// Embedded games describe one set of rules; their own page handles role selection.
+const rulesFor = (meta, m) => (meta.embed ? `${meta.rules} ${meta.modeNote}` : meta.rules[m]);
+const controlsFor = (meta, m) => (meta.embed ? meta.controls : meta.controls[m]);
+
 function renderDetails() {
   const m = mode();
-  els.dTitle.textContent = `${selected.title} — ${modeName(m)} mode`;
-  els.dRules.textContent = selected.rules[m];
-  els.dControls.replaceChildren(...selected.controls[m].map(([k, v]) => {
+  els.dTitle.textContent = selected.embed ? selected.title : `${selected.title} — ${modeName(m)} mode`;
+  els.dRules.textContent = rulesFor(selected, m);
+  els.dControls.replaceChildren(...controlsFor(selected, m).map(([k, v]) => {
     const li = document.createElement('li');
     li.innerHTML = '<b></b> — <span></span>';
     li.querySelector('b').textContent = k;
     li.querySelector('span').textContent = v;
     return li;
   }));
-  els.play.textContent = `Play ${selected.title} (${modeName(m)})`;
+  els.play.textContent = selected.embed ? `Play ${selected.title}` : `Play ${selected.title} (${modeName(m)})`;
 }
 
 // ---- stage ------------------------------------------------------------
 function play(meta, m) {
-  current = { meta, mode: m, game: new meta.Game({ mode: m, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 }) };
+  if (meta.embed) m = 'normal';
+  current = { meta, mode: m, game: meta.embed ? null : new meta.Game({ mode: m, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 }) };
   window.__cabinet = current;
   paused = false;
   lastOverlayKey = '';
@@ -97,13 +82,14 @@ function play(meta, m) {
   input.releaseAll();
   els.menu.hidden = true;
   els.stage.hidden = false;
-  els.title.textContent = `${meta.title} — ${modeName(m)}`;
+  els.title.textContent = meta.embed ? meta.title : `${meta.title} — ${modeName(m)}`;
+  showEmbed(meta);
   els.help.innerHTML = '';
   const h = document.createElement('p');
-  h.textContent = meta.rules[m];
+  h.textContent = rulesFor(meta, m);
   const ul = document.createElement('ul');
   ul.className = 'controls-list';
-  for (const [k, v] of meta.controls[m]) {
+  for (const [k, v] of controlsFor(meta, m)) {
     const li = document.createElement('li');
     li.innerHTML = '<b></b> — <span></span>';
     li.querySelector('b').textContent = k;
@@ -113,11 +99,32 @@ function play(meta, m) {
   els.help.append(h, ul);
   history.replaceState(null, '', `#${meta.id}/${m}`);
   document.title = `${meta.title} – Cocktail Cabinet`;
-  canvas.focus({ preventScroll: true });
+  if (meta.embed) els.embed.focus({ preventScroll: true });
+  else canvas.focus({ preventScroll: true });
+}
+
+// Swap the canvas for the iframe (or back). Clearing src unloads the embedded page,
+// which stops its timers, audio and any open peer connection.
+function showEmbed(meta) {
+  const embedded = Boolean(meta && meta.embed);
+  els.screen.hidden = embedded;
+  els.hud.hidden = embedded;
+  els.touch.hidden = embedded;
+  $('b-pause').hidden = embedded;
+  $('b-flip').hidden = embedded;
+  els.embed.hidden = !embedded;
+  if (embedded) {
+    els.embed.title = meta.title;
+    els.embed.src = meta.embed;
+  } else if (els.embed.getAttribute('src')) {
+    els.embed.removeAttribute('src');
+    els.embed.src = 'about:blank';
+  }
 }
 
 function toMenu() {
   current = null;
+  showEmbed(null);
   window.__cabinet = null;
   els.stage.hidden = true;
   els.menu.hidden = false;
@@ -140,7 +147,7 @@ const restart = (m = current.mode) => play(current.meta, m);
 const flip = () => restart(current.mode === 'flipped' ? 'normal' : 'flipped');
 
 function setPaused(p) {
-  if (!current || current.game.state !== 'playing') return;
+  if (!current || !current.game || current.game.state !== 'playing') return;
   paused = p;
   $('b-pause').textContent = p ? 'Resume (P)' : 'Pause (P)';
   if (!p) canvas.focus({ preventScroll: true });
@@ -202,7 +209,7 @@ let frame = 0;
 function loop(now) {
   acc = Math.min(acc + (now - prev), STEP * 6);
   prev = now;
-  if (current) {
+  if (current && current.game) {
     const g = current.game;
     while (acc >= STEP) {
       acc -= STEP;
@@ -221,6 +228,7 @@ function loop(now) {
 // ---- global keys / buttons ------------------------------------------------
 window.addEventListener('keydown', (e) => {
   if (!current || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!current.game) { if (e.code === 'Escape') toMenu(); return; }
   if (e.code === 'KeyP') setPaused(!paused);
   else if (e.code === 'KeyR' && !e.repeat) restart();
   else if (e.code === 'Escape') toMenu();

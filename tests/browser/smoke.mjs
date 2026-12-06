@@ -70,12 +70,55 @@ async function nonBlank() {
   });
 }
 
-await check('menu lists six playable games and a locked Imitation card', async () => {
+await check('menu lists all eight games, none locked', async () => {
   await page.goto(base);
-  assert.equal(await page.locator('.card:not([aria-disabled])').count(), 6);
-  assert.equal(await page.locator('.card[aria-disabled="true"]').count(), 1);
-  assert.match(await page.locator('.card[aria-disabled="true"]').innerText(), /Imitation/);
+  assert.equal(await page.locator('.card').count(), 8);
+  assert.equal(await page.locator('.card[aria-disabled="true"]').count(), 0);
+  for (const id of [...GAMES, 'imitation', 'echoheist']) assert.equal(await page.locator(`.card[data-game="${id}"]`).count(), 1, id);
   await page.screenshot({ path: path.join(shots, 'menu.png') });
+});
+
+// Embedded games run in a same-origin iframe; frame errors reach the page's console/pageerror listeners.
+async function openEmbedded(id) {
+  await page.goto(base);
+  await page.click(`.card[data-game="${id}"]`);
+  assert.ok(await page.evaluate(() => document.getElementById('mode-set').disabled), 'shell mode picker disabled for embedded game');
+  await page.click('#play');
+  await page.waitForSelector('#stage:not([hidden])');
+  await page.waitForSelector('#embed:not([hidden])');
+  assert.ok(!(await page.locator('#screen').isVisible()), 'canvas screen hidden');
+  assert.ok(!(await page.locator('#b-flip').isVisible()), 'shell flip button hidden');
+  return page.frameLocator('#embed');
+}
+
+await check('imitation: opens inside the cabinet with Practice, Two-browser and Flipped choices; practice chat starts', async () => {
+  const f = await openEmbedded('imitation');
+  for (const t of ['mode-pair', 'mode-practice', 'mode-flipped']) await f.locator(`[data-testid="${t}"]`).waitFor();
+  await f.locator('[data-testid="mode-practice"]').click();
+  await f.locator('[data-testid="chat-input"]').waitFor({ state: 'visible', timeout: 15000 });
+  await page.screenshot({ path: path.join(shots, 'imitation.png') });
+});
+
+await check('echo heist: opens inside the cabinet, keyboard reaches the game, Restart reloads, Menu unloads it', async () => {
+  await openEmbedded('echoheist');
+  const frame = page.frame({ url: /wave2-original\/index\.html/ });
+  await frame.waitForFunction(() => window.EchoHeistDebug && window.EchoHeistDebug.state === 'title');
+  await frame.focus('#eh-canvas');
+  await page.keyboard.press('Enter');
+  await frame.waitForFunction(() => window.EchoHeistDebug.state !== 'title');
+  await page.screenshot({ path: path.join(shots, 'echoheist.png') });
+  await page.click('#b-restart');
+  const fresh = page.frame({ url: /wave2-original\/index\.html/ });
+  await fresh.waitForFunction(() => window.EchoHeistDebug && window.EchoHeistDebug.state === 'title');
+  await page.click('#b-menu');
+  assert.ok(await page.locator('#menu').isVisible());
+  assert.equal(await page.getAttribute('#embed', 'src'), 'about:blank');
+});
+
+await check('deep link #imitation/normal opens the embedded game', async () => {
+  await page.goto(base + '#imitation/normal');
+  await page.waitForSelector('#embed:not([hidden])');
+  assert.match(await page.getAttribute('#embed', 'src'), /prototypes\/imitation\/index\.html$/);
 });
 
 for (const id of GAMES) for (const mode of ['normal', 'flipped']) {
