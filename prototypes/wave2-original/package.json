@@ -1,0 +1,10 @@
+{
+  "name": "echo-heist-prototype",
+  "private": true,
+  "description": "Echo Heist (Wave 2 original game). CommonJS scope so its Node tests run inside the cabinet repo, whose root package.json is an ES module package.",
+  "type": "commonjs",
+  "scripts": {
+    "test:unit": "node tests/core.test.js",
+    "test:e2e": "node tests/browser.test.js"
+  }
+}
