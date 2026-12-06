@@ -1,5 +1,6 @@
 import { CABINET, findGame } from './registry.js';
 import { Input } from './core/input.js';
+import * as sound from './core/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('canvas');
@@ -111,6 +112,7 @@ function showEmbed(meta) {
   els.hud.hidden = embedded;
   els.touch.hidden = embedded;
   $('b-pause').hidden = embedded;
+  $('b-mute').hidden = embedded; // embedded games manage their own sound
   $('b-flip').hidden = embedded;
   els.embed.hidden = !embedded;
   if (embedded) {
@@ -216,6 +218,8 @@ function loop(now) {
       if (!paused) {
         g.step(input);
         input.endTick();
+        for (const s of g.sounds) sound.play(s);
+        g.sounds.length = 0;
       }
     }
     g.draw(ctx);
@@ -226,10 +230,21 @@ function loop(now) {
 }
 
 // ---- global keys / buttons ------------------------------------------------
+// Audio may only start after a user gesture.
+window.addEventListener('pointerdown', sound.unlock, { capture: true });
+window.addEventListener('keydown', sound.unlock, { capture: true });
+function syncMute() {
+  $('b-mute').textContent = sound.isMuted() ? 'Sound: off (M)' : 'Sound: on (M)';
+  $('b-mute').setAttribute('aria-pressed', String(sound.isMuted()));
+}
+function toggleMute() { sound.setMuted(!sound.isMuted()); syncMute(); }
+$('b-mute').addEventListener('click', toggleMute);
+syncMute();
 window.addEventListener('keydown', (e) => {
   if (!current || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!current.game) { if (e.code === 'Escape') toMenu(); return; }
   if (e.code === 'KeyP') setPaused(!paused);
+  else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyR' && !e.repeat) restart();
   else if (e.code === 'Escape') toMenu();
 });

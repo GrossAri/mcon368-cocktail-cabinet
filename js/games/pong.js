@@ -42,7 +42,7 @@ export class PongGame extends Game {
     const b = this.ball;
     b.x = 320;
     b.y = 240 + this.rng.range(-80, 80);
-    b.speed = 4 + 0.25 * (this.level - 1);
+    b.speed = this.flipped ? 4 + 0.25 * (this.level - 1) : 5 + 0.25 * (this.level - 1);
     const ang = this.rng.range(-0.45, 0.45);
     b.vx = Math.cos(ang) * b.speed * dir;
     b.vy = Math.sin(ang) * b.speed;
@@ -96,7 +96,7 @@ export class PongGame extends Game {
     const b = this.ball;
     const p = this.right;
     if (--ai.timer <= 0) {
-      ai.timer = 8; // reaction delay
+      ai.timer = this.flipped ? 8 : 11; // reaction delay (normal is a little slower: playtest)
       if (b.vx > 0) {
         ai.target = this.predictY(b) + this.rng.range(-1, 1) * this.aiError;
       } else {
@@ -155,8 +155,9 @@ export class PongGame extends Game {
 
   bounceOff(paddle, dirX) {
     const b = this.ball;
+    this.sfx('hit');
     const rel = clamp((b.y - (paddle.y + PADDLE_H / 2)) / (PADDLE_H / 2), -1, 1);
-    b.speed = Math.min(9, b.speed + 0.3);
+    b.speed = this.flipped ? Math.min(9, b.speed + 0.3) : Math.min(16, b.speed + 0.45);
     const ang = rel * 1.0 + this.rng.range(-0.06, 0.06); // up to ~57 degrees, tiny jitter so rallies can't loop forever
     b.vx = Math.cos(ang) * b.speed * dirX;
     b.vy = Math.sin(ang) * b.speed;
@@ -164,6 +165,7 @@ export class PongGame extends Game {
   }
 
   pointTo(who, how) {
+    this.sfx(who === 'human' ? 'point' : 'boom');
     if (who === 'human') {
       this.humanPts++;
       this.level = 1 + this.humanPts; // each point you win makes the computer sharper

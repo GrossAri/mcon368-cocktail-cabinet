@@ -10,7 +10,10 @@ export const BRICK_H = 18;
 const BRICK_GAP = 4;
 const BRICK_X0 = 12;
 const BRICK_Y0 = 56;
-export const SHIELD_Y = 330;
+export const SHIELD_Y = 280; // flipped: the deflector's starting height (it rises as bricks fall)
+export const SHIELD_TOP = 190; // highest it climbs, still below the lowest brick row
+export const SHIELD_W = 90; // starting width
+export const SHIELD_MIN_W = 56;
 export const SHIELD_H = 10;
 export const LEVELS_TO_WIN = 3;
 export const SHIELD_MAX = 100;
@@ -22,7 +25,7 @@ export class BreakoutGame extends Game {
   constructor(opts) {
     super(opts);
     this.paddle = { x: 270, w: 100 };
-    this.shield = { x: 270, w: 110, charge: SHIELD_MAX }; // flipped only: the human's rationed deflector
+    this.shield = { x: 275, w: SHIELD_W, charge: SHIELD_MAX }; // flipped only: the human's rationed deflector
     this.ball = { x: 320, y: PADDLE_Y - BALL_R, vx: 0, vy: 0, speed: 3.6 };
     this.lives = 3; // normal: your lives. flipped: the computer paddle's lives
     this.broken = 0;
@@ -50,10 +53,15 @@ export class BreakoutGame extends Game {
   }
 
   get paddleSpeed() {
-    return this.flipped ? Math.min(7, 2.8 + 0.35 * (this.level - 1)) : 8;
+    return this.flipped ? Math.min(7, 3.4 + 0.4 * (this.level - 1)) : 8;
   }
   get baseSpeed() {
     return this.flipped ? 3.8 : 3.6 + 0.5 * (this.level - 1);
+  }
+  // Flipped: each brick the computer breaks lifts the deflector 2px and trims 1px, giving the
+  // computer more time to read the ball and the human a smaller bar (playtest: too easy).
+  get shieldY() {
+    return Math.max(SHIELD_TOP, SHIELD_Y - 2 * this.broken);
   }
   get aliveBricks() {
     return this.bricks.filter((b) => b.alive).length;
@@ -86,6 +94,8 @@ export class BreakoutGame extends Game {
       this.moveShield(input);
       this.shield.charge = Math.min(SHIELD_MAX, this.shield.charge + SHIELD_REGEN);
       this.moveAiPaddle();
+    const w = Math.max(SHIELD_MIN_W, SHIELD_W - this.broken);
+    if (w !== this.shield.w) { this.shield.x += (this.shield.w - w) / 2; this.shield.w = w; }
     } else {
       this.moveHumanPaddle(input);
     }
@@ -121,7 +131,7 @@ export class BreakoutGame extends Game {
     if (--ai.timer <= 0) {
       ai.timer = 6;
       if (this.served && b.vy > 0) {
-        const err = Math.max(8, 70 - 9 * (this.level - 1));
+        const err = Math.max(8, 55 - 9 * (this.level - 1));
         ai.target = this.predictX(b) + ai.aim + this.rng.range(-err, err);
       } else if (this.served) {
         ai.target = b.x; // drift beneath the ball while it travels up
@@ -154,15 +164,17 @@ export class BreakoutGame extends Game {
         if (this.state !== 'playing') return;
       }
       // shield: only deflects balls travelling upwards, sending them back down
-      if (this.flipped && b.vy < 0 && this.shield.charge >= SHIELD_COST && circleRect(b.x, b.y, BALL_R, this.shield.x, SHIELD_Y, this.shield.w, SHIELD_H)) {
+      if (this.flipped && b.vy < 0 && this.shield.charge >= SHIELD_COST && circleRect(b.x, b.y, BALL_R, this.shield.x, this.shieldY, this.shield.w, SHIELD_H)) {
         this.deflect(this.shield, 1);
+        this.sfx('hit');
         this.shield.charge -= SHIELD_COST;
-        b.y = SHIELD_Y + SHIELD_H + BALL_R;
+        b.y = this.shieldY + SHIELD_H + BALL_R;
         this.ai.aim = this.rng.range(-30, 30);
       }
       const p = this.paddle;
       if (b.vy > 0 && circleRect(b.x, b.y, BALL_R, p.x, PADDLE_Y, p.w, PADDLE_H)) {
         this.deflect(p, -1);
+        this.sfx('bounce');
         b.y = PADDLE_Y - BALL_R;
       }
       if (b.y > 480 + BALL_R) return this.loseBall();
@@ -187,6 +199,7 @@ export class BreakoutGame extends Game {
       if (Math.abs(dx) > Math.abs(dy)) b.vx = Math.sign(dx) * Math.abs(b.vx);
       else b.vy = Math.sign(dy) * Math.abs(b.vy);
       br.hp--;
+      this.sfx('break');
       if (br.hp <= 0) {
         br.alive = false;
         this.broken++;
@@ -217,6 +230,7 @@ export class BreakoutGame extends Game {
 
   loseBall() {
     this.lives--;
+    this.sfx('boom');
     if (this.lives <= 0) {
       return this.finish(this.flipped ? 'win' : 'lose',
         this.flipped ? 'You got the ball past the computer three times!' : 'Out of lives.');
@@ -254,13 +268,13 @@ export class BreakoutGame extends Game {
     if (this.flipped) {
       const live = this.shield.charge >= SHIELD_COST;
       ctx.fillStyle = live ? COLORS.teal : '#5a4a77';
-      ctx.fillRect(this.shield.x, SHIELD_Y, this.shield.w, SHIELD_H);
+      ctx.fillRect(this.shield.x, this.shieldY, this.shield.w, SHIELD_H);
       ctx.fillStyle = 'rgba(255,255,255,0.15)';
       ctx.fillRect(20, 466, 160, 8);
       ctx.fillStyle = live ? COLORS.teal : COLORS.red;
       ctx.fillRect(20, 466, 160 * (this.shield.charge / SHIELD_MAX), 8);
       text(ctx, 'Deflector charge', 20, 456, { size: 12, color: COLORS.dim });
-      text(ctx, '▼', this.shield.x + this.shield.w / 2, SHIELD_Y + 22, { size: 12, color: COLORS.teal, align: 'center' });
+      text(ctx, '▼', this.shield.x + this.shield.w / 2, this.shieldY + 22, { size: 12, color: COLORS.teal, align: 'center' });
     }
     ctx.fillStyle = this.flipped ? COLORS.pink : COLORS.teal;
     ctx.fillRect(this.paddle.x, PADDLE_Y, this.paddle.w, PADDLE_H);
@@ -283,7 +297,7 @@ export const meta = {
   Game: BreakoutGame,
   rules: {
     normal: 'Move the paddle to keep the ball alive and break every brick. 3 lives, 3 levels (more rows each level, top row takes two hits). The ball speeds up as bricks fall.',
-    flipped: 'The computer plays the paddle and tries to clear the wall. You control the wall’s deflector (teal bar): when the ball travels upward and touches it, it is knocked back down at an angle set by where it lands, so you can steer it past the computer’s paddle. Make the computer lose 3 lives before it clears the bricks. The computer paddle speeds up and aims better every 10 bricks it breaks.',
+    flipped: 'The computer plays the paddle and tries to clear the wall. You control the wall’s deflector (teal bar): when the ball travels upward and touches it, it is knocked back down at an angle set by where it lands, so you can steer it past the computer’s paddle. Make the computer lose 3 lives before it clears the bricks. The computer paddle speeds up and aims better every 10 bricks it breaks, and every brick it breaks lifts your deflector higher and makes it narrower.',
   },
   controls: {
     normal: [['Left / Right or A / D', 'Move paddle'], ['Mouse', 'Paddle follows pointer'], ['Space / click', 'Serve (auto after 2.5s)']],

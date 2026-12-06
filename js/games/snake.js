@@ -76,6 +76,7 @@ export class SnakeGame extends Game {
     }
     this.apple = { x, y };
     this.hunger = 0;
+    this.sfx('place');
     return true;
   }
 
@@ -163,6 +164,7 @@ export class SnakeGame extends Game {
     }
     this.growth += GROW - 1;
     this.eaten++;
+    this.sfx('eat');
     this.score = this.eaten;
     this.apple = null;
     this.hunger = 0;

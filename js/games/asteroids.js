@@ -94,6 +94,7 @@ export class AsteroidsGame extends Game {
     s.x = wrap(s.x + s.vx, W);
     s.y = wrap(s.y + s.vy, H);
     if (ctrl.fire && this.cooldown === 0 && this.bullets.length < MAX_BULLETS) {
+      this.sfx('shoot');
       this.bullets.push({
         x: s.x + Math.cos(s.angle) * 12,
         y: s.y + Math.sin(s.angle) * 12,
@@ -215,6 +216,7 @@ export class AsteroidsGame extends Game {
     const a = this.asteroids[i];
     this.asteroids.splice(i, 1);
     this.destroyed++;
+    this.sfx('break');
     if (!this.flipped) this.score += POINTS[a.size];
     this.sparks.push({ x: a.x, y: a.y, t: 14, r: RADIUS[a.size] });
     if (a.size > 1) {
@@ -233,6 +235,7 @@ export class AsteroidsGame extends Game {
       if (Math.hypot(delta(s.x, a.x, W), delta(s.y, a.y, H)) <= RADIUS[a.size] + SHIP_R - 2) {
         this.lives--;
         this.hits++;
+        this.sfx('boom');
         this.sparks.push({ x: s.x, y: s.y, t: 20, r: 30 });
         if (this.lives <= 0) {
           return this.finish(this.flipped ? 'win' : 'lose', this.flipped

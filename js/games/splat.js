@@ -10,11 +10,12 @@ export const FLOOR = 440;
 export const COL_W = 56;
 export const SPACING = 220; // horizontal distance between columns, in pixels
 export const TARGET = 25;
+export const AI_NOISE = 0.12; // how far off-centre the computer bird aims, as a share of the gap (more fails even easy layouts)
 
 // Difficulty is a pure function of level so the human-placed and computer-placed
 // layouts are held to exactly the same, tested limits.
-export const speedFor = (level) => 2.4 + 0.25 * (level - 1);
-export const gapFor = (level) => Math.max(120, 170 - 10 * (level - 1));
+export const speedFor = (level) => 2.55 + 0.27 * (level - 1);
+export const gapFor = (level) => Math.max(122, 158 - 7 * (level - 1));
 // Highest climb the bird can always manage between two consecutive columns.
 export const maxClimbFor = (level) => Math.round(1.8 * ((SPACING - COL_W - 2 * BIRD_R) / speedFor(level)));
 export const maxDropFor = (level) => Math.round(1.5 * maxClimbFor(level));
@@ -59,6 +60,7 @@ export class SplatGame extends Game {
     this.columns.push({ x: 640, gapY, gapH: this.gap, passed: false });
     this.lastGapY = gapY;
     this.sinceSpawn = 0;
+    if (this.flipped) this.sfx('place');
     return gapY;
   }
 
@@ -84,7 +86,7 @@ export class SplatGame extends Game {
       b.y = 240 + Math.sin(this.birdPhase / 10) * 8;
       return;
     }
-    if (flap) b.vy = FLAP;
+    if (flap) { b.vy = FLAP; this.sfx('flap'); }
     b.vy = Math.min(MAX_FALL, b.vy + GRAVITY);
     b.y += b.vy;
     if (b.y < BIRD_R) { b.y = BIRD_R; b.vy = Math.max(0, b.vy); }
@@ -96,6 +98,7 @@ export class SplatGame extends Game {
       if (!c.passed && c.x + COL_W < BIRD_X - BIRD_R) {
         c.passed = true;
         this.passed++;
+        this.sfx('point');
         this.score = this.passed;
         this.level = Math.min(6, 1 + Math.floor(this.passed / 5));
       }
@@ -140,7 +143,7 @@ export class SplatGame extends Game {
     if (next) {
       if (ai.forCol !== next) { // fresh imprecision each column; smaller at higher levels' pace
         ai.forCol = next;
-        ai.noise = this.rng.range(-1, 1) * next.gapH * 0.12;
+        ai.noise = this.rng.range(-1, 1) * next.gapH * AI_NOISE;
       }
       target = this.safeTarget(next, next.gapY + 14 + ai.noise);
     }
