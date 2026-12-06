@@ -97,3 +97,8 @@ Where played: the Netlify preview of PR #3, or `npm start` locally. Say which in
 - **Observation:** No sound in any game, normal or flipped.
   **Feel:** bug
   **Status:** addressed in 564c815: sound effects for the six canvas games, plus a mute button (M). Echo Heist has its own sound; Imitation has none
+
+## Review of 564c815 (student, summarized with permission)
+- **Sound:** still no sound. **Status:** addressed in f96050b: sturdier audio unlock for Firefox/Safari, test beep on unmute. Recheck.
+- **Breakout flipped:** better, but wins felt lucky; rallies between deflector and paddle felt endless. Wanted ball speed to keep rising, and bars to shrink as bricks break. Normal mode should also speed up with a higher ceiling. **Status:** addressed in f96050b: every paddle/deflector hit speeds the ball up (ceiling base+4, was base+2.2) in both modes; flipped: each brick narrows both the deflector and the computer paddle.
+- **Splat:** still a bit easy both ways. Smaller gaps that start wide and shrink; flipped also closer columns (reload too long). **Status:** addressed in f96050b: gaps 170 shrinking 11/level to 112; flipped columns 185 px apart (was 220).
