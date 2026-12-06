@@ -231,13 +231,16 @@ function loop(now) {
 
 // ---- global keys / buttons ------------------------------------------------
 // Audio may only start after a user gesture.
-window.addEventListener('pointerdown', sound.unlock, { capture: true });
-window.addEventListener('keydown', sound.unlock, { capture: true });
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(ev, sound.unlock, { capture: true });
 function syncMute() {
   $('b-mute').textContent = sound.isMuted() ? 'Sound: off (M)' : 'Sound: on (M)';
   $('b-mute').setAttribute('aria-pressed', String(sound.isMuted()));
 }
-function toggleMute() { sound.setMuted(!sound.isMuted()); syncMute(); }
+function toggleMute() {
+  sound.setMuted(!sound.isMuted());
+  syncMute();
+  sound.play('point'); // audible check when switching sound on
+}
 $('b-mute').addEventListener('click', toggleMute);
 syncMute();
 window.addEventListener('keydown', (e) => {

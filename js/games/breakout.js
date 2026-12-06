@@ -14,6 +14,11 @@ export const SHIELD_Y = 280; // flipped: the deflector's starting height (it ris
 export const SHIELD_TOP = 190; // highest it climbs, still below the lowest brick row
 export const SHIELD_W = 90; // starting width
 export const SHIELD_MIN_W = 56;
+// Ball speed: every paddle or deflector hit adds a little, so long rallies keep getting
+// faster (playtest: ball topped out at a mediocre speed and rallies felt endless).
+export const RALLY_SPEEDUP = 0.12;
+export const SPEED_HEADROOM = 4; // the ball may reach baseSpeed + this (was 2.2)
+export const CPU_PADDLE_MIN_W = 64; // flipped: the computer's paddle shrinks per brick, down to this
 export const SHIELD_H = 10;
 export const LEVELS_TO_WIN = 3;
 export const SHIELD_MAX = 100;
@@ -53,7 +58,9 @@ export class BreakoutGame extends Game {
   }
 
   get paddleSpeed() {
-    return this.flipped ? Math.min(7, 3.4 + 0.4 * (this.level - 1)) : 8;
+    // flipped: the computer paddle also gets a bit quicker as rallies speed the ball up
+    if (this.flipped) return Math.min(7.5, 3.4 + 0.4 * (this.level - 1) + 0.5 * Math.max(0, this.ball.speed - this.baseSpeed));
+    return 8;
   }
   get baseSpeed() {
     return this.flipped ? 3.8 : 3.6 + 0.5 * (this.level - 1);
@@ -94,8 +101,11 @@ export class BreakoutGame extends Game {
       this.moveShield(input);
       this.shield.charge = Math.min(SHIELD_MAX, this.shield.charge + SHIELD_REGEN);
       this.moveAiPaddle();
+    // Each brick the computer breaks trims both bars: your deflector and its paddle.
     const w = Math.max(SHIELD_MIN_W, SHIELD_W - this.broken);
     if (w !== this.shield.w) { this.shield.x += (this.shield.w - w) / 2; this.shield.w = w; }
+    const pw = Math.max(CPU_PADDLE_MIN_W, 100 - Math.round(0.8 * this.broken));
+    if (pw !== this.paddle.w) { this.paddle.x += (this.paddle.w - pw) / 2; this.paddle.w = pw; }
     } else {
       this.moveHumanPaddle(input);
     }
@@ -165,6 +175,7 @@ export class BreakoutGame extends Game {
       }
       // shield: only deflects balls travelling upwards, sending them back down
       if (this.flipped && b.vy < 0 && this.shield.charge >= SHIELD_COST && circleRect(b.x, b.y, BALL_R, this.shield.x, this.shieldY, this.shield.w, SHIELD_H)) {
+        this.speedUp(RALLY_SPEEDUP);
         this.deflect(this.shield, 1);
         this.sfx('hit');
         this.shield.charge -= SHIELD_COST;
@@ -173,12 +184,17 @@ export class BreakoutGame extends Game {
       }
       const p = this.paddle;
       if (b.vy > 0 && circleRect(b.x, b.y, BALL_R, p.x, PADDLE_Y, p.w, PADDLE_H)) {
+        this.speedUp(RALLY_SPEEDUP);
         this.deflect(p, -1);
         this.sfx('bounce');
         b.y = PADDLE_Y - BALL_R;
       }
       if (b.y > 480 + BALL_R) return this.loseBall();
     }
+  }
+
+  speedUp(amount) {
+    this.ball.speed = Math.min(this.baseSpeed + SPEED_HEADROOM, this.ball.speed + amount);
   }
 
   // rebound angle depends on where the ball lands on the bar (dirY: -1 up, 1 down)
@@ -204,7 +220,7 @@ export class BreakoutGame extends Game {
         br.alive = false;
         this.broken++;
         this.score += 10 * (this.bricks.length > 0 ? Math.max(1, 6 - br.row) : 1);
-        b.speed = Math.min(this.baseSpeed + 2.2, b.speed + 0.03);
+        this.speedUp(0.03);
         const mag = Math.hypot(b.vx, b.vy) || 1;
         b.vx = (b.vx / mag) * b.speed;
         b.vy = (b.vy / mag) * b.speed;
@@ -296,8 +312,8 @@ export const meta = {
   accent: '#ff5d8f',
   Game: BreakoutGame,
   rules: {
-    normal: 'Move the paddle to keep the ball alive and break every brick. 3 lives, 3 levels (more rows each level, top row takes two hits). The ball speeds up as bricks fall.',
-    flipped: 'The computer plays the paddle and tries to clear the wall. You control the wall’s deflector (teal bar): when the ball travels upward and touches it, it is knocked back down at an angle set by where it lands, so you can steer it past the computer’s paddle. Make the computer lose 3 lives before it clears the bricks. The computer paddle speeds up and aims better every 10 bricks it breaks, and every brick it breaks lifts your deflector higher and makes it narrower.',
+    normal: 'Move the paddle to keep the ball alive and break every brick. 3 lives, 3 levels (more rows each level, top row takes two hits). The ball speeds up with every paddle hit and every brick.',
+    flipped: 'The computer plays the paddle and tries to clear the wall. You control the wall’s deflector (teal bar): when the ball travels upward and touches it, it is knocked back down at an angle set by where it lands, so you can steer it past the computer’s paddle. Make the computer lose 3 lives before it clears the bricks. The computer paddle speeds up and aims better every 10 bricks it breaks, Every brick it breaks lifts your deflector, and makes both your deflector and its paddle narrower. Every deflection or paddle hit speeds the ball up.',
   },
   controls: {
     normal: [['Left / Right or A / D', 'Move paddle'], ['Mouse', 'Paddle follows pointer'], ['Space / click', 'Serve (auto after 2.5s)']],

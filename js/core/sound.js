@@ -24,15 +24,26 @@ export function setMuted(m) {
   try { localStorage.setItem(KEY, m ? '1' : '0'); } catch { /* ignore */ }
 }
 // Browsers only allow audio after a user gesture; call this from one.
+// Firefox and Safari start a new context 'suspended' even inside a gesture, and iOS
+// also needs a sound started during the gesture, so play one silent sample here.
 export function unlock() {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC) return;
-  if (!ctx) ctx = new AC();
-  if (ctx.state === 'suspended') ctx.resume();
+  try {
+    if (!ctx) {
+      ctx = new AC();
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, 22050);
+      src.connect(ctx.destination);
+      src.start(0);
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  } catch { /* audio unavailable: games stay silent */ }
 }
 export function play(name) {
   const t = TONES[name];
-  if (!t || muted || !ctx || ctx.state !== 'running') return;
+  if (!t || muted || !ctx || ctx.state === 'closed') return;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {}); // a suspended context plays once resumed
   const now = ctx.currentTime;
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(t.v, now);
