@@ -102,3 +102,5 @@ Where played: the Netlify preview of PR #3, or `npm start` locally. Say which in
 - **Sound:** still no sound. **Status:** addressed in f96050b: sturdier audio unlock for Firefox/Safari, test beep on unmute. Recheck.
 - **Breakout flipped:** better, but wins felt lucky; rallies between deflector and paddle felt endless. Wanted ball speed to keep rising, and bars to shrink as bricks break. Normal mode should also speed up with a higher ceiling. **Status:** addressed in f96050b: every paddle/deflector hit speeds the ball up (ceiling base+4, was base+2.2) in both modes; flipped: each brick narrows both the deflector and the computer paddle.
 - **Splat:** still a bit easy both ways. Smaller gaps that start wide and shrink; flipped also closer columns (reload too long). **Status:** addressed in f96050b: gaps 170 shrinking 11/level to 112; flipped columns 185 px apart (was 220).
+- **Missile Command flipped:** cities don't get destroyed. **Status:** addressed in 8fa54fa: a click on a city or battery sprite now aims at the ground beneath it (before, the missile burst in the air above the city and did nothing).
+- **Everything else:** good; sound works in all games.
