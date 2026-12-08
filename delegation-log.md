@@ -34,3 +34,23 @@ One entry per task delegated to Claude: what was asked, what Claude produced, ho
 - The step asking for a fresh clone in `C:\dev` (outside OneDrive) could not be done from the cloud session, which has no access to the student's PC. The work used a fresh checkout in the cloud container instead.
 - No deploy, Slack, Canvas or email actions were taken.
 - The student must review the diff before merging the PR. The student should also be able to explain the iframe integration in `js/main.js` (`showEmbed`).
+
+---
+
+## 2026-12-06 to 2026-12-08: Playtest polish (PR #4)
+
+**Delegated to:** Claude Code (cloud session), on the student's instructions.
+
+**Task:** Work through the student's own playtest notes in `PLAYTEST_NOTES.md` and fix each game the student flagged as too easy, too hard, unclear or buggy. Done on branch `claude/quirky-newton-q7h09q` as draft PR #4, in rounds: the student replayed each round on the Netlify deploy preview and sent new notes.
+
+**AI output:**
+- Round 1: flipped Snake made beatable. Breakout flipped: the deflector starts higher and narrower and shrinks as bricks break. Splat: faster scrolling and tighter gaps. Missile Command: easier in both modes, plus a reload meter. Pong normal: the ball keeps speeding up and the computer reacts slower. New Web Audio sound effects for the six canvas games, with a mute button (M).
+- Round 2: Breakout rallies speed the ball up, and both bars shrink as bricks break. Splat gaps start wide and shrink each level, and flipped columns come closer together. Sturdier sound start-up for Firefox and Safari.
+- Round 3: in flipped Missile Command, clicking a city sprite now hits the city (before, the missile burst in the air above it).
+- `PLAYTEST_NOTES.md` rewritten into the entry template (draft approved by the student), with each entry's status recording the fixing commit.
+
+**How it was verified:**
+- By Claude (automated): `npm test` (125/125 at the end) and `npm run test:browser` (27/27) after each round. Fairness tests (every Splat layout passable, the computer obeys the rules, a skilled human can win) were kept passing; two thresholds were loosened where the computer now makes mistakes on purpose. A headless Chromium check confirmed that sounds play and that M mutes them.
+- By the student (manual): replayed every changed game in both modes on the deploy preview, reported what still felt off, and confirmed sound works in all games and the final round is good.
+
+**Not verified / limits:** fun and fairness for other players; sound on phones; Imitation across two real devices on different networks.
