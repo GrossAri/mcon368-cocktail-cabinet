@@ -207,3 +207,15 @@ test('flipped: a human who knocks out batteries first beats the defender; one wh
   run(i, 60000, idle);
   assert.equal(i.result.outcome, 'lose');
 });
+
+test('flipped: clicking on a city sprite (above the ground line) still destroys it', async () => {
+  const { MissileGame, GROUND_Y, CITY_X } = await import('../js/games/missile.js');
+  const g = new MissileGame({ mode: 'flipped', seed: 1 });
+  g.start();
+  g.aiDefend = () => {}; // no defence: isolate the hit test
+  g.launcherX = CITY_X[0];
+  assert.ok(g.humanLaunch(CITY_X[0], GROUND_Y - 20));
+  const input = { pressed: new Set(), keys: new Set(), mouse: {} };
+  for (let i = 0; i < 2000 && g.enemies.length; i++) g.step(input);
+  assert.equal(g.cities[0].alive, false);
+});

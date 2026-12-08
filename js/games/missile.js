@@ -11,9 +11,10 @@ export const BATTERY_X = [30, 320, 610];
 export const BATTERY_AMMO = 5;
 export const LAUNCH_COOLDOWN = 40; // flipped: ticks between the human's launches
 const LAUNCH_Y = 0;
+export const SNAP_TO_GROUND = 50; // flipped: clicks this close to the ground target the ground
 
 // Normal: the computer's attack. Flipped: the human's attack (a little faster, but rationed).
-export const enemySpeedFor = (wave, flipped = false) => (flipped ? 0.7 + 0.08 * (wave - 1) : 0.55 + 0.08 * (wave - 1));
+export const enemySpeedFor = (wave, flipped = false) => (flipped ? 0.7 + 0.08 * (wave - 1) : 0.48 + 0.065 * (wave - 1));
 export const humanSupplyFor = (wave) => 11 + 2 * (wave - 1);
 
 export class MissileGame extends Game {
@@ -56,7 +57,7 @@ export class MissileGame extends Game {
       this.supply = humanSupplyFor(this.level);
       this.batteries.forEach((b, i) => { if (!b.alive && this.level % 2 === 0 && i === 1) b.alive = true; }); // crews rebuild the centre battery every other wave
     } else {
-      this.toLaunch = 6 + 3 * this.level;
+      this.toLaunch = 5 + 2 * this.level; // ~25% fewer than before (playtest: too hard)
       this.nextLaunch = 60;
       const dead = this.cities.find((c) => !c.alive);
       if (dead && this.level > 1) dead.alive = true; // one city is repaired between waves
@@ -78,8 +79,12 @@ export class MissileGame extends Game {
   humanLaunch(tx, ty) {
     if (!this.flipped || this.state !== 'playing') return false;
     if (this.supply <= 0 || this.launchCool > 0) return false;
-    this.launchEnemy(this.launcherX, tx, Math.min(ty, GROUND_Y));
+    // Clicking on a city or battery sprite (they stand up to ~32px tall) means "hit that":
+    // aim at the ground below it, or the missile bursts in the air and does nothing.
+    const aimY = ty >= GROUND_Y - SNAP_TO_GROUND ? GROUND_Y : ty;
+    this.launchEnemy(this.launcherX, tx, aimY);
     this.supply--;
+    this.sfx('place');
     this.launchCool = LAUNCH_COOLDOWN;
     this.idle = 0;
     return true;
@@ -105,6 +110,7 @@ export class MissileGame extends Game {
       steps: Math.ceil(d / INTERCEPT_SPEED), battery: b,
     });
     this.shotsFired++;
+    this.sfx('shoot');
     return true;
   }
 
@@ -184,6 +190,7 @@ export class MissileGame extends Game {
 
   impact(m) {
     m.alive = false;
+    this.sfx('boom');
     this.blasts.push({ x: m.x, y: m.y, t: 0, ground: true, max: 22 });
     for (const c of this.cities) if (c.alive && Math.abs(c.x - m.x) < 16 && m.y >= GROUND_Y - 6) c.alive = false;
     for (const b of this.batteries) if (b.alive && Math.abs(b.x - m.x) < 16 && m.y >= GROUND_Y - 6) b.alive = false;
@@ -217,6 +224,7 @@ export class MissileGame extends Game {
           if (!this.flipped) this.score += 25;
           this.blasts.push({ x: m.x, y: m.y, t: 0, max: 18 });
           this.destroyedEnemies++;
+          this.sfx('boom');
         }
       }
     }
@@ -230,9 +238,9 @@ export class MissileGame extends Game {
   aiDefend() {
     const ai = this.ai;
     if (--ai.timer > 0) return;
-    ai.timer = Math.max(8, 30 - 4 * this.level);
+    ai.timer = Math.max(11, 34 - 4 * this.level);
     const cands = this.enemies
-      .filter((m) => m.alive && (m.age || 0) >= Math.max(10, 45 - 6 * this.level) && !this.isCovered(m)) // radar needs time to lock on
+      .filter((m) => m.alive && (m.age || 0) >= Math.max(16, 52 - 6 * this.level) && !this.isCovered(m)) // radar needs time to lock on
       .map((m) => ({ m, eta: (m.ty - m.y) / (m.vy || 0.001) }))
       .sort((a, b) => a.eta - b.eta);
     for (const { m } of cands) {
@@ -241,7 +249,7 @@ export class MissileGame extends Game {
       if (!battery) return;
       const p = this.solveIntercept(battery, m);
       if (!p) continue;
-      const err = Math.max(4, 24 - 3 * this.level);
+      const err = Math.max(7, 28 - 3 * this.level);
       this.fireInterceptor(clamp(p.x + this.rng.range(-err, err), 0, W), clamp(p.y + this.rng.range(-err, err), 0, GROUND_Y - 20), battery);
       return;
     }
@@ -359,7 +367,13 @@ export class MissileGame extends Game {
       ctx.beginPath(); ctx.moveTo(this.launcherX - 10, 0); ctx.lineTo(this.launcherX + 10, 0); ctx.lineTo(this.launcherX, 14); ctx.fill();
       ctx.strokeStyle = 'rgba(255,93,143,0.35)';
       ctx.beginPath(); ctx.moveTo(this.launcherX, 0); ctx.lineTo(c.x, c.y); ctx.stroke();
-      if (this.launchCool > 0) text(ctx, 'Reloading…', W / 2, 24, { size: 13, color: COLORS.dim, align: 'center' });
+      // reload meter: fills while reloading, turns green with READY when the next missile can fly
+      const ready = this.launchCool === 0 && this.supply > 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
+      ctx.fillRect(W / 2 - 60, 20, 120, 8);
+      ctx.fillStyle = ready ? COLORS.lime : COLORS.amber;
+      ctx.fillRect(W / 2 - 60, 20, 120 * (1 - this.launchCool / LAUNCH_COOLDOWN), 8);
+      text(ctx, this.supply <= 0 ? 'Out of missiles' : ready ? 'READY' : 'Reloading…', W / 2, 40, { size: 13, color: ready ? COLORS.lime : COLORS.dim, align: 'center' });
     }
     if (this.message) text(ctx, this.message, W / 2, 80, { size: 16, color: COLORS.amber, align: 'center' });
   }
@@ -372,7 +386,7 @@ export const meta = {
   accent: '#ff4d4d',
   Game: MissileGame,
   rules: {
-    normal: 'Enemy missiles fall on your six cities and three batteries. Click the sky to fire an interceptor from the nearest battery; it flies to that spot and explodes. Anything inside the blast is destroyed, so lead your targets. Each battery holds 5 shots. Survive 5 waves; one city is repaired between waves; later waves can split mid-flight.',
+    normal: 'Enemy missiles fall on your six cities and three batteries. Click the sky to fire an interceptor; the nearest battery with ammo fires automatically, so you never need to switch launchers; it flies to that spot and explodes. Anything inside the blast is destroyed, so lead your targets. Each battery holds 5 shots. Survive 5 waves; one city is repaired between waves; later waves can split mid-flight.',
     flipped: 'You launch the attack. Slide the launcher along the top edge (move the pointer to the top strip, or J / L), then click a target on the skyline — a city or battery — or press Space at the crosshair. You have a limited stock of missiles and a reload between shots (11 missiles in wave 1, +2 per wave, faster each wave). The computer defends with real interceptors: finite speed, 5 shots per battery, a reload per battery, and a reaction delay that shrinks each wave. Destroy batteries to thin the defence, then destroy all 6 cities. If any city survives 5 waves, the computer wins.',
   },
   controls: {

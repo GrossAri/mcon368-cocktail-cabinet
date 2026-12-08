@@ -29,6 +29,7 @@ export class Game {
     this.result = null;
     this.message = '';
     this.messageTimer = 0;
+    this.sounds = []; // sound-effect names queued this tick; the shell plays and clears them
   }
 
   start() {
@@ -52,6 +53,10 @@ export class Game {
     return [{ label: 'Score', value: this.score }, { label: 'Level', value: this.level }];
   }
 
+  sfx(name) {
+    if (this.sounds.length < 8) this.sounds.push(name);
+  }
+
   say(msg, ticks = 120) {
     this.message = msg;
     this.messageTimer = ticks;
@@ -61,6 +66,7 @@ export class Game {
     if (this.state === 'over') return;
     this.state = 'over';
     this.result = { outcome, message };
+    this.sfx(outcome === 'win' ? 'win' : 'lose');
     this.message = '';
   }
 }

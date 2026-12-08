@@ -18,70 +18,89 @@ Where played: the Netlify preview of PR #3, or `npm start` locally. Say which in
 ```
 
 ## Snake
-
-- **Mode:** normal (human plays the snake)
+- **Mode:** normal
   **Observation:** Great.
   **Feel:** great
   **Status:** no action needed
 
-- **Mode:** flipped (human places apples, computer plays the snake)
-  **Observation:** The computer was way too good. Reacted instantly and never starved 
+- **Mode:** flipped
+  **Observation:** Computer way too good. Reacted instantly and never starved.
   **Feel:** too hard
-  **Status:** open
+  **Status:** addressed in cba2164 (slower, tighter hunger clock, occasional slips, plans only from level 5); student liked it so far
 
 ## Breakout
-**Mode:** normal 
-  **Observation:** Good.
-  **Feel:** good
-  **Status:** no immediate action needed
-  - However could use smoother animations, currently a bit choppy
-  - Possibly use a mouse to move the pad back and forth instead of arrows for smoother gameplay and feel
+- **Mode:** normal
+  **Observation:** Good. Could use smoother animation; maybe mouse control for the paddle.
+  **Feel:** great
+  **Status:** no action needed (suggestions only)
 
-- **Mode:** flipped 
-  **Observation:** The computer could not compete. Deflector easily gatekept the ball from passing, and it was far too close to the bottom of the screen, making winning easy in 90 seconds
-  - Perhaps start the deflector bar higher, make it narrower, or have it gradually rise and/or narrow each time the CPU successfully destroys a brick 
+- **Mode:** flipped
+  **Observation:** Computer couldn't compete. Deflector too low and wide; won in 90s. Start it higher/narrower, or have it rise/narrow as the CPU breaks bricks.
   **Feel:** too easy
-  **Status:** open
-  
+  **Status:** addressed in 564c815: deflector starts higher (y 280) and narrower (90px), rises 2px and narrows 1px per brick the computer breaks; computer paddle slightly faster and more accurate
+
 ## Splat
-** Both computer and user is really easy to pass 25 columns. Need to make it harder for CPU to pass, but from user's end it only needs about a 20% increase in difficulty for a casual user. Maybe increasingly hard levels 
+- **Mode:** normal
+  **Observation:** Easy to pass 25 columns. Needs ~20% harder, maybe rising levels.
+  **Feel:** too easy
+  **Status:** addressed in 564c815: faster scrolling and tighter gaps at every level (shared by both modes)
+
+- **Mode:** flipped
+  **Observation:** CPU passes 25 columns too easily. Make it harder for the CPU.
+  **Feel:** too easy
+  **Status:** addressed in 564c815: tighter gaps and faster scroll make it harder for the computer too (making its aim sloppier broke even easy layouts, so I left that alone)
 
 ## Asteroids
-** User:
-- Difficult, but it's naturally hard from a browser. I'm not very good, and I couldn't beat it
+- **Mode:** normal
+  **Observation:** Hard, but naturally so in a browser.
+  **Feel:** great
+  **Status:** no action needed
 
-** CPU/Flipped:
-- Nicely balanced. It's much better at navigation, but with short bursts of small rocks it can be defeated. No change necessary 
+- **Mode:** flipped
+  **Observation:** Nicely balanced; bursts of small rocks can beat it.
+  **Feel:** great
+  **Status:** no action needed
 
 ## Missile Command
+- **Mode:** normal
+  **Observation:** Very hard; switching launchers is tricky. ~25% easier.
+  **Feel:** too hard
+  **Status:** addressed in 564c815: about 25% fewer and slower enemy missiles; rules now say the nearest battery fires automatically
 
-** User:
-- Very difficult. I couldn't quite get the hang of switching between interceptor launchers. I would make this roughly 25% easier  
-
-** CPU/Flipped:
-- A bit hard to tell when reloading is done. Computer was very good at avoiding missile strikes, as they rarely went past 50% of the screen before being intercepted. At the end, as it ran out of interceptors, it was a bit easier, but still hard to aim. I would adjust 10-15% easier 
+- **Mode:** flipped
+  **Observation:** Hard to tell when reload is done. Computer intercepts most missiles before mid-screen. ~10-15% easier.
+  **Feel:** too hard, unclear
+  **Status:** addressed in 564c815: reload meter with READY label; computer locks on, reacts and aims a bit worse
 
 ## Pong
-** User:
-- This was pretty difficult I think I have more problem with the gameplay than the difficulty of the computer which was that the ball starts out extremely agonizingly slow and gradually speeds up but never gets really fast so a decent human being and a computer can both defend it and the computers a little bit too accurate I think so maybe have the ball speed up more and more I never really slow down or reach a static speed I make the computer's reaction slightly slower 
+- **Mode:** normal
+  **Observation:** Ball starts very slow and never gets fast; CPU slightly too accurate. Keep speeding the ball up; slow CPU reaction a little.
+  **Feel:** too hard
+  **Status:** addressed in 564c815: ball serves faster, keeps speeding up each hit (cap 16, was 9); computer reacts a bit slower
 
-** CPU/Flipped:
-- It's definitely pretty hard because the computer is very good and not only always reacting perfectly towards the end with its speed but also deflecting the ball so as its at a flatter angle making it harder to curve it properly I was able to beat it after a couple attempts but I do think maybe 10 to 15% easier is more reasonable for a casual user No other real complaints for this mode 
-- Update: I just tried a slightly different strategy and got a little bit better at it so you could say I'm now better than the casual user or maybe even significantly so but I just shut it out on a next attempt and beat the whole thing in about 90 seconds. Take what you want there 
+- **Mode:** flipped
+  **Observation:** Challenging but beatable once you learn the tricks. Keep the ball's angle steep; with a flat angle the computer can't be made to miss.
+  **Feel:** great
+  **Status:** no action needed
 
 ## Imitation
-<img width="967" height="645" alt="image" src="https://github.com/user-attachments/assets/d0b7f725-4323-4ef6-931d-a8d08028b3ac" />
-- Got this error:
-
-"Firefox Can’t Open This Page
-
-To protect your security, app.netlify.com will not allow Firefox to display the page if another site has embedded it. To see this page, you need to open it in a new window.
-What can you do about it?
-
-To protect your security, app.netlify.com will not allow Firefox to display the page if another site has embedded it. To see this page, you need to open it in a new window."
-- Also couldn't switch to flipped mode before the error, so idk if the error only shows up only for regular mode
+- **Observation:** On the Netlify preview, Firefox shows "can't open this page" (app.netlify.com refuses embedding). Couldn't reach flipped mode.
+  **Feel:** bug
+  **Status:** not a code bug: deploy previews are private, so the embedded page hit Netlify's login. Recheck on the public site
 
 ## Echo Heist
-- Same error for echo heist 
-## Whole cabinet (menu, sound, controls, phone)
-- No sound for any games, regular or flipped
+- **Observation:** Same embedding error.
+  **Feel:** bug
+  **Status:** not a code bug: same cause as Imitation. Recheck on the public site
+
+## Whole cabinet
+- **Observation:** No sound in any game, normal or flipped.
+  **Feel:** bug
+  **Status:** addressed in 564c815: sound effects for the six canvas games, plus a mute button (M). Echo Heist has its own sound; Imitation has none
+
+## Review of 564c815 (student, summarized with permission)
+- **Sound:** still no sound. **Status:** addressed in f96050b: sturdier audio unlock for Firefox/Safari, test beep on unmute. Recheck.
+- **Breakout flipped:** better, but wins felt lucky; rallies between deflector and paddle felt endless. Wanted ball speed to keep rising, and bars to shrink as bricks break. Normal mode should also speed up with a higher ceiling. **Status:** addressed in f96050b: every paddle/deflector hit speeds the ball up (ceiling base+4, was base+2.2) in both modes; flipped: each brick narrows both the deflector and the computer paddle.
+- **Splat:** still a bit easy both ways. Smaller gaps that start wide and shrink; flipped also closer columns (reload too long). **Status:** addressed in f96050b: gaps 170 shrinking 11/level to 112; flipped columns 185 px apart (was 220).
+- **Missile Command flipped:** cities don't get destroyed. **Status:** addressed in 8fa54fa: a click on a city or battery sprite now aims at the ground beneath it (before, the missile burst in the air above the city and did nothing).
+- **Everything else:** good; sound works in all games.

@@ -9,15 +9,21 @@ export const MAX_FALL = 8;
 export const FLOOR = 440;
 export const COL_W = 56;
 export const SPACING = 220; // horizontal distance between columns, in pixels
+export const FLIPPED_SPACING = 185; // flipped: columns come closer together (shorter reload), so the bird has less time to react
 export const TARGET = 25;
+export const GAP_START = 170;
+export const GAP_STEP = 11;
+export const GAP_MIN = 112;
+export const AI_NOISE = 0.12; // how far off-centre the computer bird aims, as a share of the gap (more fails even easy layouts)
 
 // Difficulty is a pure function of level so the human-placed and computer-placed
 // layouts are held to exactly the same, tested limits.
-export const speedFor = (level) => 2.4 + 0.25 * (level - 1);
-export const gapFor = (level) => Math.max(120, 170 - 10 * (level - 1));
+export const speedFor = (level) => 2.45 + 0.25 * (level - 1);
+// Gaps start wide and shrink every level (playtest: still a bit easy at the end).
+export const gapFor = (level) => Math.max(GAP_MIN, GAP_START - GAP_STEP * (level - 1));
 // Highest climb the bird can always manage between two consecutive columns.
-export const maxClimbFor = (level) => Math.round(1.8 * ((SPACING - COL_W - 2 * BIRD_R) / speedFor(level)));
-export const maxDropFor = (level) => Math.round(1.5 * maxClimbFor(level));
+export const maxClimbFor = (level, spacing = SPACING) => Math.round(1.8 * ((spacing - COL_W - 2 * BIRD_R) / speedFor(level)));
+export const maxDropFor = (level, spacing = SPACING) => Math.round(1.5 * maxClimbFor(level, spacing));
 
 export class SplatGame extends Game {
   constructor(opts) {
@@ -26,7 +32,8 @@ export class SplatGame extends Game {
     this.columns = [];
     this.passed = 0;
     this.lastGapY = 240;
-    this.sinceSpawn = SPACING - 90; // first column arrives soon after start
+    this.spacing = this.flipped ? FLIPPED_SPACING : SPACING;
+    this.sinceSpawn = this.spacing - 90; // first column arrives soon after start
     this.flying = this.flipped; // normal: wait for the first flap
     this.cursorY = 240;
     this.ai = { cooldown: 0, noise: 0, forCol: null };
@@ -41,13 +48,13 @@ export class SplatGame extends Game {
     return gapFor(this.level);
   }
   get ready() {
-    return this.sinceSpawn >= SPACING;
+    return this.sinceSpawn >= this.spacing;
   }
   // Where a column's gap may be centred, given the previous column.
   band() {
     const half = this.gap / 2;
-    const lo = Math.max(half + 30, this.lastGapY - maxClimbFor(this.level));
-    const hi = Math.min(FLOOR - half - 30, this.lastGapY + maxDropFor(this.level));
+    const lo = Math.max(half + 30, this.lastGapY - maxClimbFor(this.level, this.spacing));
+    const hi = Math.min(FLOOR - half - 30, this.lastGapY + maxDropFor(this.level, this.spacing));
     return { lo, hi };
   }
 
@@ -59,6 +66,7 @@ export class SplatGame extends Game {
     this.columns.push({ x: 640, gapY, gapH: this.gap, passed: false });
     this.lastGapY = gapY;
     this.sinceSpawn = 0;
+    if (this.flipped) this.sfx('place');
     return gapY;
   }
 
@@ -84,7 +92,7 @@ export class SplatGame extends Game {
       b.y = 240 + Math.sin(this.birdPhase / 10) * 8;
       return;
     }
-    if (flap) b.vy = FLAP;
+    if (flap) { b.vy = FLAP; this.sfx('flap'); }
     b.vy = Math.min(MAX_FALL, b.vy + GRAVITY);
     b.y += b.vy;
     if (b.y < BIRD_R) { b.y = BIRD_R; b.vy = Math.max(0, b.vy); }
@@ -96,6 +104,7 @@ export class SplatGame extends Game {
       if (!c.passed && c.x + COL_W < BIRD_X - BIRD_R) {
         c.passed = true;
         this.passed++;
+        this.sfx('point');
         this.score = this.passed;
         this.level = Math.min(6, 1 + Math.floor(this.passed / 5));
       }
@@ -123,7 +132,7 @@ export class SplatGame extends Game {
     this.cursorY = clamp(this.cursorY, 0, FLOOR);
     if (this.ready && (m.clicked || input.pressed.has('Space') || input.pressed.has('Enter'))) {
       this.placeColumn(this.cursorY);
-    } else if (this.sinceSpawn >= SPACING + this.speed * 90) {
+    } else if (this.sinceSpawn >= this.spacing + this.speed * 90) {
       // stalling never helps the human: the computer drops a fair column
       const { lo, hi } = this.band();
       this.placeColumn(this.rng.range(lo, hi));
@@ -140,7 +149,7 @@ export class SplatGame extends Game {
     if (next) {
       if (ai.forCol !== next) { // fresh imprecision each column; smaller at higher levels' pace
         ai.forCol = next;
-        ai.noise = this.rng.range(-1, 1) * next.gapH * 0.12;
+        ai.noise = this.rng.range(-1, 1) * next.gapH * AI_NOISE;
       }
       target = this.safeTarget(next, next.gapY + 14 + ai.noise);
     }
@@ -167,7 +176,7 @@ export class SplatGame extends Game {
   hud() {
     const base = [{ label: 'Columns', value: `${this.passed}/${TARGET}` }, { label: 'Level', value: this.level }];
     if (this.flipped) {
-      base.push({ label: 'Next column', value: this.ready ? 'READY' : `${Math.ceil((SPACING - this.sinceSpawn) / this.speed / 60 * 10) / 10}s` });
+      base.push({ label: 'Next column', value: this.ready ? 'READY' : `${Math.ceil((this.spacing - this.sinceSpawn) / this.speed / 60 * 10) / 10}s` });
     }
     return base;
   }
@@ -232,7 +241,7 @@ export const meta = {
   Game: SplatGame,
   rules: {
     normal: 'Tap to flap and fly through 25 columns. Hitting a column or the ground splats you. The computer lays the columns out, always within a gap you can physically reach. Every 5 columns the world speeds up and the gaps shrink.',
-    flipped: 'The computer flies the bird using the same flap physics as you. YOU lay out the columns: pick the height of the gap and place a column each time the meter reloads. Your gap must stay within the shaded band — the highest climb or drop the bird can reach in time — so every layout is passable. Narrower gaps and faster scrolling come every 5 columns. Splat the bird before it clears 25 columns! If you stall, the computer places one for you.',
+    flipped: 'The computer flies the bird using the same flap physics as you. YOU lay out the columns: pick the height of the gap and place a column each time the meter reloads. Your gap must stay within the shaded band — the highest climb or drop the bird can reach in time — so every layout is passable. Columns come closer together than in normal mode, and narrower gaps and faster scrolling come every 5 columns. Splat the bird before it clears 25 columns! If you stall, the computer places one for you.',
   },
   controls: {
     normal: [['Space / Up / click / tap', 'Flap']],

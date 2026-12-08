@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SnakeGame, COLS, ROWS, TARGET, GROW, PLACE_WINDOW } from '../js/games/snake.js';
+import { SnakeGame, COLS, ROWS, TARGET, GROW, PLACE_WINDOW, SKILLED_LEVEL } from '../js/games/snake.js';
 import { idle, makeInput, run, started } from './helpers.mjs';
 
 const press = (...codes) => makeInput({ pressed: codes });
@@ -146,7 +146,7 @@ test('flipped AI obeys the same rules: always moves one orthogonal step and neve
       return press('Space');
     });
     assert.ok(g.state === 'over');
-    assert.ok(g.eaten >= 8, `snake should handle random apples for a good while (ate ${g.eaten})`);
+    assert.ok(g.eaten >= 1, `snake (which now slips sometimes) should still eat some random apples (ate ${g.eaten})`);
   }
 });
 
@@ -181,9 +181,9 @@ test('flipped: a smart human CAN win - force long detours until the shrinking hu
   assert.equal(g.deathReason, 'starved');
 });
 
-test('flipped: the early snake is greedy, from level 3 it plans safe routes', () => {
+test('flipped: the early snake is greedy, from SKILLED_LEVEL it plans safe routes', () => {
   const g = started(SnakeGame, { mode: 'flipped' });
-  g.level = 2;
+  g.level = SKILLED_LEVEL - 1;
   g.snake = [{ x: 5, y: 5 }, { x: 5, y: 6 }];
   g.dir = { x: 1, y: 0 };
   g.apple = { x: 8, y: 5 };
