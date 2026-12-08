@@ -11,6 +11,7 @@ export const BATTERY_X = [30, 320, 610];
 export const BATTERY_AMMO = 5;
 export const LAUNCH_COOLDOWN = 40; // flipped: ticks between the human's launches
 const LAUNCH_Y = 0;
+export const SNAP_TO_GROUND = 50; // flipped: clicks this close to the ground target the ground
 
 // Normal: the computer's attack. Flipped: the human's attack (a little faster, but rationed).
 export const enemySpeedFor = (wave, flipped = false) => (flipped ? 0.7 + 0.08 * (wave - 1) : 0.48 + 0.065 * (wave - 1));
@@ -78,7 +79,10 @@ export class MissileGame extends Game {
   humanLaunch(tx, ty) {
     if (!this.flipped || this.state !== 'playing') return false;
     if (this.supply <= 0 || this.launchCool > 0) return false;
-    this.launchEnemy(this.launcherX, tx, Math.min(ty, GROUND_Y));
+    // Clicking on a city or battery sprite (they stand up to ~32px tall) means "hit that":
+    // aim at the ground below it, or the missile bursts in the air and does nothing.
+    const aimY = ty >= GROUND_Y - SNAP_TO_GROUND ? GROUND_Y : ty;
+    this.launchEnemy(this.launcherX, tx, aimY);
     this.supply--;
     this.sfx('place');
     this.launchCool = LAUNCH_COOLDOWN;
