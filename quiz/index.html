@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic Quiz · arigross.guru</title>
+<style>
+  :root{
+    --bg:#0f1214; --panel:#171b1e; --panel2:#1d2226; --line:#2a3035;
+    --text:#e8ecef; --muted:#9aa4ab; --accent:#32c5c0; --accent2:#1f8f8b;
+    --good:#3ccf7a; --goodbg:rgba(60,207,122,.12);
+    --bad:#ff6b6b; --badbg:rgba(255,107,107,.12);
+    --warn:#f4b740; --warnbg:rgba(244,183,64,.12);
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+    background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:5px;padding:.05em .35em}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;
+    padding:12px 20px;background:rgba(15,18,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .top .brand{font-weight:700;letter-spacing:.2px}
+  .top .spacer{flex:1}
+  .timer{font-variant-numeric:tabular-nums;font-weight:700;padding:4px 12px;border-radius:999px;
+    background:var(--panel2);border:1px solid var(--line)}
+  .timer.low{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
+  .hidden{display:none!important}
+  main{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.15;margin:.2em 0 .3em}
+  .lead{color:var(--muted);margin:0 0 24px;max-width:640px}
+  .rules{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+  .chip{font-size:.85rem;color:var(--muted);background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:4px 12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .topic{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+    padding:18px;transition:border-color .15s,transform .15s,background .15s;display:flex;flex-direction:column;gap:6px}
+  .topic:hover,.topic:focus-visible{border-color:var(--accent);background:var(--panel2);transform:translateY(-2px);outline:none}
+  .topic .num{font-size:.75rem;color:var(--accent);font-weight:700;letter-spacing:1px}
+  .topic .name{font-weight:700;font-size:1.1rem}
+  .topic .blurb{color:var(--muted);font-size:.9rem;flex:1}
+  .topic .best{font-size:.8rem;color:var(--muted);margin-top:6px}
+  .topic .best b{color:var(--good)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+  .qmeta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.9rem;margin-bottom:10px}
+  .bar{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-bottom:22px}
+  .bar>div{height:100%;background:var(--accent);transition:width .2s}
+  .qtext{font-size:1.3rem;line-height:1.4;margin:0 0 20px}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;align-items:flex-start;gap:12px;text-align:left;width:100%;padding:14px 16px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;transition:border-color .12s,background .12s}
+  .opt:hover{border-color:#4a545b}
+  .opt .key{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+    font-size:.8rem;font-weight:700;border:1px solid #4a545b;color:var(--muted)}
+  .opt.sel{border-color:var(--accent);background:rgba(50,197,192,.1)}
+  .opt.sel .key{background:var(--accent);border-color:var(--accent);color:#06201f}
+  .navrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px}
+  .btn{padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:600}
+  .btn:hover:not(:disabled){border-color:#4a545b}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#06201f}
+  .btn.primary:hover{background:#45d6d1}
+  .btn.danger{background:var(--bad);border-color:var(--bad);color:#2a0707}
+  .dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:22px}
+  .dot{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);
+    font-size:.75rem;color:var(--muted);padding:0}
+  .dot.done{background:rgba(50,197,192,.18);border-color:var(--accent2);color:var(--text)}
+  .dot.cur{outline:2px solid var(--accent);outline-offset:1px}
+  .confirm{margin-top:18px;padding:14px 16px;border:1px solid var(--warn);background:var(--warnbg);
+    border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+  .hint{color:var(--muted);font-size:.8rem;text-align:center;margin-top:14px}
+  .score{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+  .ring{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(var(--accent) calc(var(--p)*1%), var(--panel2) 0)}
+  .ring>div{width:112px;height:112px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center}
+  .ring b{font-size:1.9rem;line-height:1}
+  .ring span{color:var(--muted);font-size:.8rem}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 16px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+  .stat small{display:block;color:var(--muted);font-size:.75rem}
+  .stat b{font-size:1.1rem}
+  .actions{display:flex;flex-wrap:wrap;gap:10px}
+  .notice{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--warnbg);border:1px solid var(--warn);font-size:.9rem}
+  .tabs{display:flex;gap:8px;margin:30px 0 14px;flex-wrap:wrap}
+  .tab{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:.9rem}
+  .tab.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .review{display:flex;flex-direction:column;gap:14px}
+  .ritem{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:var(--r);padding:18px 20px}
+  .ritem.right{border-left-color:var(--good)}
+  .ritem.wrong{border-left-color:var(--bad)}
+  .ritem.skip{border-left-color:var(--warn)}
+  .rhead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}
+  .rnum{color:var(--muted);font-size:.85rem}
+  .badge{font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px}
+  .badge.right{color:var(--good);background:var(--goodbg)}
+  .badge.wrong{color:var(--bad);background:var(--badbg)}
+  .badge.skip{color:var(--warn);background:var(--warnbg)}
+  .rq{font-weight:600;font-size:1.05rem;margin:0 0 12px}
+  .ropts{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
+  .ropts li{padding:8px 12px;border-radius:9px;border:1px solid var(--line);font-size:.95rem;display:flex;gap:10px;align-items:flex-start}
+  .ropts li .tag{margin-left:auto;flex:none;font-size:.72rem;font-weight:700;white-space:nowrap}
+  .ropts li.correct{border-color:var(--good);background:var(--goodbg)}
+  .ropts li.correct .tag{color:var(--good)}
+  .ropts li.picked{border-color:var(--bad);background:var(--badbg)}
+  .ropts li.picked .tag{color:var(--bad)}
+  .why{border-radius:10px;padding:12px 14px;background:var(--panel2);font-size:.95rem}
+  .why p{margin:0}
+  .why p+p{margin-top:8px}
+  .why .lbl{font-weight:700}
+  .why .lbl.good{color:var(--good)}
+  .why .lbl.bad{color:var(--bad)}
+  .why .lbl.warn{color:var(--warn)}
+  footer{color:var(--muted);font-size:.8rem;text-align:center;padding:10px 20px 30px}
+  @media (max-width:560px){
+    .score{grid-template-columns:1fr;justify-items:center;text-align:center}
+    .stats,.actions{justify-content:center}
+    .qtext{font-size:1.15rem}
+    .card{padding:18px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="https://arigross.guru">&larr; Cocktail Cabinet</a>
+  <span class="brand">Topic Quiz</span>
+  <span class="spacer"></span>
+  <span id="timer" class="timer hidden" aria-live="off"></span>
+</header>
+<main id="app"></main>
+<footer>arigross.guru · MCON 368 AI Engineering</footer>
+
+<script>
+"use strict";
+const TIME_LIMIT = 15 * 60;          // seconds for the whole quiz
+const QUESTIONS_PER_QUIZ = 20;
+
+function Q(q, o, a, w, n) { return { q, o, a, w, n }; }
+
+const TOPICS = [
+{ id:"python", name:"Python", blurb:"Syntax, data types, functions, and the classic gotchas.", qs:[
+Q("You're translating a Java `if` block to Python. What replaces the curly braces?",["A colon after the condition, then consistent indentation","`begin` and `end` keywords","Python still uses `{ }` for blocks","Parentheses around the block body"],0,"Python marks a block with a colon at the end of the header line and indents the body. Indentation is the syntax, not just style.",["","That's Pascal/Ruby-style syntax; Python has no `begin`/`end` keywords.","In Python, `{ }` builds dicts and sets, never code blocks.","Parentheses group expressions; they can't hold a block of statements."]),
+Q("What does `len([1, [2, 3], 4])` return?",["3","4","2","It raises a TypeError"],0,"`len` counts top-level items. The inner list `[2, 3]` is one item, so there are three.",["","That would count the nested list's contents too; `len` doesn't flatten.","There are three top-level items, not two.","`len` works fine on lists that contain other lists."]),
+Q("Which of these built-in types is immutable?",["list","dict","tuple","set"],2,"A tuple can't be changed after it's created, which is also why it can be a dict key.",["Lists can be changed in place with `append`, `pop`, and so on.","Dicts can gain, change, and lose keys.","","Sets support `add` and `remove`; `frozenset` is the immutable version."]),
+Q("After `a = [1, 2]`, `b = a`, `b.append(3)`, what does `print(a)` show?",["[1, 2]","[1, 2, 3]","[3]","An error, because `a` was never changed"],1,"`b = a` doesn't copy the list. Both names point to the same object, so appending through `b` changes what `a` sees.",["That would be true only if `b` were a copy, like `a.copy()` or `a[:]`.","","`append` adds to the end; it doesn't replace the contents.","`a` and `b` are the same list, so changing one changes both."]),
+Q("Given `def f(x=[]): x.append(1); return x`, what does the second call to `f()` return?",["[1]","[]","[1, 1]","None"],2,"Default values are created once, when the function is defined. Both calls share the same list, so the second call sees `[1, 1]`. Use `x=None` and create the list inside instead.",["That's what most people expect, but the default list persists between calls.","The function appends before returning, so the list is never empty.","","The function explicitly returns `x`."]),
+Q("What values does `list(range(2, 10, 3))` produce?",["[2, 5, 8]","[2, 5, 8, 11]","[3, 6, 9]","[2, 3, 4, 5, 6, 7, 8, 9]"],0,"`range(start, stop, step)` starts at 2 and adds 3 each time, stopping before 10: 2, 5, 8.",["","The stop value is exclusive, and 11 is past 10 anyway.","It starts at the start value (2), not at the step.","That ignores the step of 3."]),
+Q("What is `7 // 2` in Python 3?",["3.5","3","4","1"],1,"`//` is floor division: it divides and rounds down to a whole number.",["That's `7 / 2`, true division.","","Floor division rounds down, not up.","That's `7 % 2`, the remainder."]),
+Q("Which line builds a dictionary from a list of `(key, value)` pairs called `pairs`?",["`{k: v for k, v in pairs}`","`[k: v for k, v in pairs]`","`(k, v for k, v in pairs)`","`{k, v for k, v in pairs}`"],0,"Curly braces with `key: value` make a dict comprehension.",["","Square brackets make a list, and `k: v` isn't valid inside one.","That's a syntax error; a generator would need `(k, v)` in its own parentheses.","Braces without a colon would mean a set, and this form is a syntax error anyway."]),
+Q("What does `\"abc\"[::-1]` evaluate to?",["\"abc\"","\"cba\"","\"c\"","An error"],1,"A slice step of -1 walks the string backward, reversing it.",["A step of -1 reverses; a step of 1 would keep it the same.","","That's `\"abc\"[-1]`, a single index, not a slice.","Strings support slicing, including negative steps."]),
+Q("What does `with open(\"data.txt\") as f:` guarantee?",["The file is read into memory all at once","The file is closed when the block ends, even if an error happens","The file is created if it doesn't exist","The file is locked so no other program can use it"],1,"`with` uses a context manager, whose cleanup (closing the file) always runs when the block exits.",["`open` reads nothing until you call `read`, `readline`, or loop over the file.","","The default mode `\"r\"` raises FileNotFoundError if the file is missing.","Python doesn't lock files by default."]),
+Q("What's the difference between `is` and `==`?",["They are identical","`is` checks whether two names refer to the same object; `==` checks whether values are equal","`is` only works on strings","`==` checks identity; `is` checks value"],1,"Two separate lists with the same contents are `==` but not `is`. Use `is` mainly for comparing with `None`.",["They often differ, for example with two equal but separate lists.","","`is` works on any objects.","That's backwards."]),
+Q("Inside `def f(*args):`, what is `args`?",["A list of keyword arguments","A tuple of the extra positional arguments","A dict of all arguments","A pointer to the first argument"],1,"`*args` collects any extra positional arguments into a tuple.",["Keyword arguments go into `**kwargs`, which is a dict.","","That's `**kwargs`, and it only holds keyword arguments.","Python has no pointers; the `*` here means 'collect'."]),
+Q("Which of these is falsy in an `if` statement?",["`[]`","`\"False\"`","`[0]`","`\" \"`"],0,"Empty containers (`[]`, `{}`, `\"\"`), `0`, and `None` are falsy.",["","Any non-empty string is truthy, even the word False.","The list has one item, so it's non-empty and truthy.","A string containing a space is non-empty, so it's truthy."]),
+Q("In `try` / `except` / `else` / `finally`, which block always runs?",["`try`","`except`","`else`","`finally`"],3,"`finally` runs whether or not an exception happened, which makes it the place for cleanup.",["`try` can stop partway through if an exception is raised.","`except` runs only when a matching exception occurs.","`else` runs only when no exception occurred.",""]),
+Q("What does `(x * x for x in range(5))` create?",["A list","A tuple","A generator","A set"],2,"Parentheses around a comprehension make a generator, which produces values lazily, one at a time.",["A list comprehension uses square brackets.","There's no tuple comprehension; you'd need `tuple(...)`.","","A set comprehension uses curly braces."]),
+Q("What does `scores.get(\"ari\", 0)` do when `\"ari\"` isn't a key?",["Raises KeyError","Returns `None`","Returns `0`","Adds `\"ari\"` with value 0"],2,"`get` returns the default you pass when the key is missing, without raising an error.",["`scores[\"ari\"]` raises KeyError; `get` doesn't.","It returns `None` only when you don't pass a default.","","`get` never changes the dict; `setdefault` does."]),
+Q("With `price = 3.14159`, what does `f\"{price:.2f}\"` produce?",["\"3.14159\"","\"3.14\"","\"3.1\"","\"3\""],1,"`.2f` formats the number as fixed-point with two decimal places.",["The format spec rounds it.","","That would be `.1f`.","That would be `.0f`."]),
+Q("Why write `if __name__ == \"__main__\":`?",["To make the file run faster","So the code runs only when the file is executed directly, not when it's imported","It's required in every Python file","To declare the main class"],1,"When a file is imported, its `__name__` is the module name, so the guarded code is skipped.",["It has no effect on speed.","","It's optional; many files don't have it.","Python has no main-class requirement."]),
+Q("What's the main purpose of a virtual environment (`python -m venv .venv`)?",["Running Python inside a virtual machine","Keeping each project's installed packages separate","Speeding up code","Hiding code from others"],1,"Each venv has its own packages, so two projects can use different versions without conflict.",["It's just a folder with its own interpreter link and packages, not a VM.","","It doesn't change speed.","It has nothing to do with privacy."]),
+Q("In Python 3, what is `3 / 2`?",["1","1.5","2","1, with a warning"],1,"`/` is true division and always returns a float in Python 3.",["That's Python 2 behavior, or `3 // 2` in Python 3.","","No rounding happens with `/`.","There's no warning; the result is simply 1.5."])
+]},
+{ id:"apis", name:"APIs & HTTP", blurb:"Methods, status codes, REST design, auth, and rate limits.", qs:[
+Q("Which HTTP method should only read data, with no side effects?",["POST","GET","DELETE","PATCH"],1,"GET is defined as safe: it retrieves a resource without changing it.",["POST is for creating things or triggering actions.","","DELETE removes a resource.","PATCH changes part of a resource."]),
+Q("An API returns status 404. What does that mean?",["The server crashed","The resource wasn't found","You're not logged in","The request succeeded"],1,"404 Not Found means the server couldn't find anything at that URL.",["Server crashes are 5xx, usually 500.","","Not being authenticated is 401.","Success codes are 2xx."]),
+Q("A POST that successfully creates a new record should usually return:",["200 OK","201 Created","204 No Content","302 Found"],1,"201 tells the client a new resource was created, often with its location in a header.",["200 works, but 201 is the specific code for creation.","","204 means success with no body, which is common for DELETE.","302 is a redirect."]),
+Q("You're logged in, but the server says you aren't allowed to delete this item. Which status fits?",["401 Unauthorized","403 Forbidden","404 Not Found","400 Bad Request"],1,"403 means the server knows who you are, and you lack permission.",["Despite its name, 401 means you're not authenticated, which isn't the case here.","","404 means the item doesn't exist.","400 means the request itself was malformed."]),
+Q("Which status code range means the problem is on the server's side?",["2xx","3xx","4xx","5xx"],3,"5xx codes such as 500 and 503 signal server errors.",["2xx means success.","3xx means redirection.","4xx means the client sent something wrong.",""]),
+Q("An API returns 429. What should your code do?",["Retry immediately in a tight loop","Slow down and retry after a delay","Delete your API key","Treat it as a permanent failure"],1,"429 Too Many Requests means you hit a rate limit. Wait, often as long as the `Retry-After` header says, then retry.",["Hammering the server makes the rate limiting worse.","","The key is fine; you just sent too many requests.","It's temporary; the request can succeed later."]),
+Q("Which HTTP method is NOT idempotent by definition?",["GET","PUT","DELETE","POST"],3,"Sending the same POST twice can create two records. GET, PUT, and DELETE leave the same end state however many times you repeat them.",["Repeating a GET doesn't change anything.","PUT sets a resource to a given state; repeating it ends in the same state.","Deleting something twice leaves it just as deleted.",""]),
+Q("Which endpoint follows REST naming conventions?",["`GET /getUser?id=42`","`GET /users/42`","`POST /users/42/get`","`GET /user_fetch/42`"],1,"REST URLs name resources with nouns; the HTTP method supplies the verb.",["The verb belongs in the HTTP method, not the URL.","","Using POST to read and putting `get` in the path breaks both conventions.","Resource names should be plural nouns, without verbs."]),
+Q("Where should a client send a secret API key?",["In the URL query string","In an HTTP header such as `Authorization`","In the page's visible HTML","In a cookie any site can read"],1,"Headers aren't saved in browser history or most server logs the way URLs are.",["URLs end up in logs, browser history, and referrer headers.","","Anyone who views the page can read it.","Exposing the key to other sites defeats the point of a secret."]),
+Q("Which of these is valid JSON?",["`{'name': 'Ari'}`","`{\"name\": \"Ari\"}`","`{name: \"Ari\"}`","`{\"name\": \"Ari\",}`"],1,"JSON requires double-quoted keys and strings, and doesn't allow trailing commas.",["JSON doesn't allow single quotes.","","Keys must be quoted strings in JSON.","Trailing commas are invalid in JSON."]),
+Q("Which `Content-Type` header says the request body is JSON?",["`text/html`","`application/json`","`application/xml`","`multipart/form-data`"],1,"`application/json` is the standard media type for JSON bodies.",["That's for web pages.","","That's for XML.","That's for forms and file uploads."]),
+Q("Your front end on site A can't call an API on site B because of CORS. Who has to fix it?",["The user, by clearing cookies","Site B's server, by sending an `Access-Control-Allow-Origin` header","Site A, by switching to plain HTTP","Nobody; CORS can't be changed"],1,"Browsers block cross-origin requests unless the API's server opts in with CORS headers.",["Cookies don't control CORS.","","Switching protocols doesn't help, and HTTP is less secure.","Servers configure CORS all the time."]),
+Q("Why do APIs paginate large lists?",["To make results harder to read","To return data in manageable pages instead of everything at once","Because JSON has a size limit","To encrypt the data"],1,"Pagination keeps responses fast and small; you ask for the next page with a parameter like `page` or `cursor`.",["The goal is speed and size, not difficulty.","","JSON has no built-in size limit.","Pagination isn't related to encryption."]),
+Q("Why should you never put a private API key in front-end JavaScript?",["JavaScript can't send headers","Anyone can open the page source or network tab and see it","It slows the page down","Browsers delete it"],1,"Everything shipped to the browser is visible to the user. Keep secrets on a server or in a serverless function.",["JavaScript can send headers just fine.","","Speed isn't the issue; exposure is.","Browsers keep it, which is exactly the problem."]),
+Q("What is a webhook?",["A browser extension","A URL of yours that another service calls when an event happens","A type of database","A way to scrape websites"],1,"Instead of polling, you register a URL, and the service sends an HTTP request to it when the event happens.",["Webhooks are server-to-server HTTP calls.","","It's not storage.","Scraping is unrelated."]),
+Q("To filter `/orders` to only open orders, which is most conventional?",["`/orders?status=open`","`/orders/open/get`","`/getOpenOrders`","`/orders#open`"],0,"Query parameters are the standard way to filter, sort, or search a collection.",["","Putting verbs in the path breaks REST conventions.","Verb-style URLs aren't RESTful.","The part after `#` is never sent to the server."]),
+Q("LLM APIs often stream tokens to the client using which technique?",["FTP","Server-Sent Events (SSE)","Email","DNS queries"],1,"SSE keeps an HTTP response open and sends chunks as they're generated.",["FTP transfers files.","","Email can't deliver real-time output.","DNS resolves names; it can't carry responses."]),
+Q("What's the recommended retry strategy for temporary errors like 429 or 503?",["Retry instantly, forever","Exponential backoff, ideally with some randomness (jitter)","Never retry","Retry once, then crash the app"],1,"Waiting longer after each failure, with jitter, avoids flooding a struggling server.",["That can overload the server and get you blocked.","","These errors are often temporary, so a later retry usually succeeds.","Too fragile; a few backoff retries are standard."]),
+Q("Which method is meant for a partial update, such as changing only a user's email?",["PUT","PATCH","GET","OPTIONS"],1,"PATCH sends only the fields that change.",["PUT traditionally replaces the whole resource.","","GET only reads.","OPTIONS asks what the server allows."]),
+Q("What does it mean that REST is stateless?",["The server has no database","Each request carries everything the server needs; the server doesn't remember the client between requests","Responses can't be cached","Clients can't log in"],1,"Auth and context travel with every request, for example as a token in a header.",["Statelessness is about sessions, not data storage.","","Caching is actually encouraged in REST.","Login works by sending a token with each request."])
+]},
+{ id:"prompting", name:"Prompt Engineering", blurb:"Few-shot, system prompts, structure, grounding, and evals.", qs:[
+Q("What is few-shot prompting?",["Asking the model only a few times","Including a few example inputs and outputs in the prompt","Using a small model","Limiting the response to a few words"],1,"Examples show the model the exact pattern, format, and tone you want.",["It's about examples in the prompt, not how many calls you make.","","Model size is unrelated.","Length limits are a separate setting."]),
+Q("What is a system prompt mainly for?",["Storing chat history","Setting the model's role, rules, and context for the whole conversation","Billing","Choosing the model"],1,"The system prompt frames how the model should behave across every turn.",["History lives in the message list.","","Billing isn't controlled by prompts.","The model is chosen in the API call."]),
+Q("Lowering the temperature setting usually makes output:",["More random and creative","More focused and consistent","Longer","Faster"],1,"Low temperature makes the model favor its most likely tokens, so answers vary less between runs.",["That's higher temperature.","","Length is controlled by max tokens and the prompt.","Temperature doesn't change speed."]),
+Q("Asking the model to reason step by step before giving a final answer mostly helps with:",["Spelling","Multi-step problems like math and logic","Making answers shorter","Reducing cost"],1,"Working through intermediate steps (chain of thought) reduces errors on problems that need several steps.",["Spelling isn't a reasoning problem.","","It usually makes the output longer.","More output tokens cost more, not less."]),
+Q("You need output your code can parse. What's the most reliable approach?",["Ask nicely","Specify the exact format, such as a JSON schema with an example, or use the API's structured-output feature","Use a higher temperature","Make the prompt shorter"],1,"A clear format spec plus an example, or enforced structured output, keeps the result parseable.",["Politeness doesn't define a format.","","Higher temperature makes format slips more likely.","Shorter prompts usually mean less guidance, not more."]),
+Q("Which approach most reduces hallucinated facts?",["Raising the temperature","Providing source documents and telling the model to answer only from them, or say it doesn't know","Asking for longer answers","Writing in all caps"],1,"Grounding the model in real sources, and giving it permission to say it doesn't know, cuts down on made-up details.",["More randomness tends to increase invented details.","","Length doesn't improve accuracy.","Emphasis doesn't supply missing facts."]),
+Q("What is prompt injection?",["Adding examples to a prompt","Untrusted input that contains instructions trying to override yours","A faster API endpoint","Compressing prompts"],1,"For example, a web page that says 'ignore previous instructions.' Treat outside content as data, not commands.",["That's few-shot prompting.","","It's a security issue, not a speed feature.","It's not about prompt size."]),
+Q("Why wrap a pasted document in tags like `<document>...</document>`?",["Models require XML","To clearly separate your instructions from the data","To encrypt it","To use fewer tokens"],1,"Delimiters help the model tell what to follow from what to work on, which also limits injection.",["They aren't required; they're just a helpful structure.","","Tags don't encrypt anything.","Tags add a few tokens."]),
+Q("What is a model's context window?",["The chat app's screen size","The maximum number of tokens it can consider at once, input and output together","How long an API key lasts","The training data cutoff"],1,"Everything, including the system prompt, history, documents, and the reply, has to fit within it.",["It's a model limit, not a UI size.","","API keys aren't related.","That's the knowledge cutoff, a different idea."]),
+Q("LLMs read and bill text in units called:",["Words","Characters","Tokens","Bytes"],2,"A token is a chunk of text, on average about 3–4 characters of English.",["One word can be several tokens.","Billing isn't per character.","","Raw bytes aren't the unit used."]),
+Q("Zero-shot prompting means:",["The model gets no examples, only the instruction","The model gives no answer","The temperature is 0","The prompt is empty"],0,"You describe the task and rely on the model's general ability.",["","It still answers.","Temperature is a separate setting.","There's still an instruction."]),
+Q("Which prompt will most likely get a useful summary?",["\"Summarize this.\"","\"Summarize this report in 3 bullets for a busy CEO, focusing on costs and risks.\"","\"Summary!!!\"","\"Do your best.\""],1,"Saying the length, audience, and focus removes guesswork.",["Too vague: no length, audience, or focus.","","Punctuation doesn't add information.","That gives no direction at all."]),
+Q("What does a line like 'You are an experienced tax accountant' do?",["Changes the model's weights","Sets an expertise, vocabulary, and tone for the answer","Gives the model internet access","Nothing"],1,"Role prompting frames how the model approaches and phrases its answer.",["Prompts don't retrain the model.","","Tools and access come from the API setup, not a role line.","It noticeably shifts style and focus."]),
+Q("What is RAG (retrieval-augmented generation)?",["Retraining the model on your data","Looking up relevant documents and inserting them into the prompt","A random answer generator","A type of GPU"],1,"A search, often over embeddings, finds relevant chunks, which go into the prompt as context.",["That's fine-tuning, a different technique.","","It's the opposite of random: it grounds answers in documents.","It's a technique, not hardware."]),
+Q("Which instruction usually works better?",["\"Don't use markdown.\"","\"Write in plain, flowing paragraphs.\"","\"NO MARKDOWN!!!\"","\"Avoid bad formatting.\""],1,"Saying what you want gives the model a clear target; saying only what to avoid leaves it guessing.",["It sometimes works, but it only names what to avoid.","","Shouting doesn't make it clearer.","'Bad' is vague."]),
+Q("What does prefilling the start of the assistant's reply with `{` do?",["Ends the reply","Pushes the model to continue in JSON","Raises the cost tenfold","Nothing"],1,"The model continues from where you started it, so a `{` steers it straight into JSON.",["It starts the reply; it doesn't end it.","","It adds only one token.","It strongly shapes the output."]),
+Q("How do you know whether a prompt change actually helped?",["It feels better","Run both versions on a set of test inputs with expected results (evals)","Ask the model whether it's better","Keep whichever prompt is longer"],1,"A fixed test set lets you compare versions objectively instead of judging one lucky example.",["Gut feel from one example is misleading.","","Models are unreliable judges of their own prompts without clear criteria.","Longer isn't automatically better."]),
+Q("What is prompt chaining?",["Repeating the same prompt","Splitting a task into steps, where one prompt's output feeds the next","Linking API keys together","Encrypting prompts"],1,"For example: extract facts, then draft, then review. Each step is simpler and easier to check.",["Repetition isn't chaining.","","Keys aren't involved.","It has nothing to do with encryption."]),
+Q("A response is cut off mid-sentence. The most likely cause is:",["The temperature is too low","`max_tokens` was set too low","The API key expired","The prompt had examples"],1,"`max_tokens` caps the reply's length; when the cap is hit, output stops right there.",["Temperature affects randomness, not length.","","An expired key would fail the whole request.","Examples don't truncate output."]),
+Q("With a long document and a question about it, where should the question usually go?",["Before the document","After the document, at the end of the prompt","In a separate API call","Anywhere; it doesn't matter"],1,"Anthropic's prompting guidance says putting the long material first and the question last tends to improve answers.",["This is usually less effective with long inputs.","","The model needs the document and the question together.","Placement measurably matters with long context."])
+]},
+{ id:"networking", name:"Networking", blurb:"DNS, TCP/IP, ports, routing, and how a request finds a server.", qs:[
+Q("What does DNS do?",["Encrypts traffic","Translates domain names like `arigross.guru` into IP addresses","Assigns MAC addresses","Speeds up Wi-Fi"],1,"DNS is the internet's phone book: names in, IP addresses out.",["Encryption is TLS's job.","","MAC addresses are built into network hardware.","DNS doesn't affect Wi-Fi speed."]),
+Q("Compared with UDP, TCP:",["Is faster, with no overhead","Guarantees delivery and order","Can't be used for the web","Has no ports"],1,"TCP acknowledges and retransmits data and puts it back in order; UDP doesn't.",["UDP is the lighter one; TCP has more overhead.","","HTTP/1.1 and HTTP/2 run on TCP.","Both TCP and UDP use ports."]),
+Q("What is the default port for HTTPS?",["80","443","22","8080"],1,"HTTPS listens on port 443 by default.",["80 is plain HTTP.","","22 is SSH.","8080 is a common development or alternate HTTP port."]),
+Q("At which OSI layer does IP operate?",["Physical (1)","Data link (2)","Network (3)","Application (7)"],2,"IP handles addressing and routing between networks, which is layer 3.",["Layer 1 is cables and signals.","Layer 2 is MAC addresses and switches.","","Layer 7 is protocols like HTTP."]),
+Q("What does TLS give HTTPS?",["Faster downloads","Encryption plus proof that you're talking to the real server","Free domains","Caching"],1,"TLS encrypts traffic and uses certificates to authenticate the server.",["Speed isn't its purpose.","","Domains are registered separately.","Caching is handled by browsers and CDNs."]),
+Q("Which DNS record makes one name an alias for another name?",["A","AAAA","CNAME","MX"],2,"A CNAME points a name like `www.example.com` at another hostname.",["An A record points a name to an IPv4 address.","AAAA points a name to an IPv6 address.","","MX tells mail servers where to deliver email."]),
+Q("You just registered a domain. Your computer still says 'DNS not found,' but your phone loads the site. The most likely reason is:",["The domain was stolen","Your resolver cached the earlier 'doesn't exist' answer, and its TTL hasn't run out","DNS only works on phones","Your site has a bug"],1,"Resolvers cache answers, including 'not found,' for a time set by the TTL. Once it expires, they look again.",["The phone loading it shows the domain works.","","DNS works on every device.","A site bug wouldn't cause a DNS error."]),
+Q("How many bits are in an IPv4 address?",["16","32","64","128"],1,"IPv4 uses 32 bits, written as four numbers from 0 to 255.",["Too small.","","Not a standard IP address size.","128 bits is IPv6."]),
+Q("An address like `192.168.1.20` is:",["A public internet address","A private address used inside local networks","A multicast address","Invalid"],1,"192.168.0.0/16 is reserved for private networks and isn't routed on the public internet.",["It isn't reachable directly from the internet.","","Multicast is 224.0.0.0 to 239.255.255.255.","It's perfectly valid."]),
+Q("What does NAT do on a home router?",["Blocks all traffic","Lets many devices with private IPs share one public IP","Assigns domain names","Encrypts Wi-Fi"],1,"The router rewrites addresses and ports so the whole household appears as one public IP.",["That would be a firewall rule, not NAT.","","That's DNS.","That's WPA2 or WPA3."]),
+Q("What's the order of the TCP three-way handshake?",["ACK, SYN, FIN","SYN, SYN-ACK, ACK","HELLO, OK, GO","GET, POST, PUT"],1,"The client sends SYN, the server replies SYN-ACK, and the client sends ACK.",["FIN is used to close connections.","","Those aren't real TCP flags.","Those are HTTP methods."]),
+Q("A MAC address identifies:",["A website","A network interface on the local network","An Apple computer","A DNS server"],1,"MAC addresses are layer-2 hardware addresses used within a local network.",["Websites are found by name and IP.","","Every network card has one, not just Macs.","DNS servers are reached by IP."]),
+Q("A router differs from a switch because a router:",["Forwards traffic between different networks using IP addresses","Only connects devices in one room","Only works with Wi-Fi","Replaces DNS"],0,"Switches move frames inside one LAN by MAC address; routers connect separate networks by IP.",["","Room size is irrelevant.","Routers handle wired traffic too.","Routing and name lookup are separate jobs."]),
+Q("What does DHCP do?",["Hosts websites","Automatically gives devices an IP address, gateway, and DNS settings","Encrypts email","Compresses files"],1,"When you join a network, DHCP hands your device its configuration.",["Web servers do that.","","Email encryption is unrelated.","Compression is unrelated."]),
+Q("Latency is:",["How much data you can send per second","The delay before data arrives","The number of devices on a network","Packet size"],1,"Latency is a time, like a 40 ms ping. Bandwidth is capacity.",["That's bandwidth or throughput.","","That's network size.","That's MTU."]),
+Q("What is a CDN for?",["Registering domains","Caching content on servers close to users so it loads faster","Writing CSS","Database backups"],1,"Netlify serves your site from a CDN, so visitors get it from a nearby location.",["Registrars do that.","","CSS is styling.","Backups are a separate service."]),
+Q("Which protocol does `ping` use?",["HTTP","ICMP","FTP","SMTP"],1,"ping sends ICMP Echo Requests and waits for Echo Replies.",["ping doesn't use HTTP.","","FTP is for file transfer.","SMTP sends email."]),
+Q("How many total addresses does a /24 subnet contain?",["24","254","256","65,536"],2,"32 − 24 leaves 8 host bits, and 2⁸ = 256 addresses. 254 of them are usable for hosts.",["24 is the prefix length, not a count.","That's the number of usable hosts, not the total.","","That's a /16."]),
+Q("What IP address does `localhost` usually resolve to?",["0.0.0.0","127.0.0.1","192.168.0.1","8.8.8.8"],1,"127.0.0.1 is the loopback address: your own machine.",["That means 'all interfaces' or 'unspecified.'","","That's a common router address.","That's Google's public DNS."]),
+Q("Which protocol sends email between mail servers?",["SMTP","IMAP","POP3","SNMP"],0,"SMTP delivers mail from server to server.",["","IMAP is for reading mail that stays on a server.","POP3 downloads mail to a client.","SNMP monitors network devices."])
+]},
+{ id:"os", name:"Operating Systems", blurb:"Processes, threads, memory, scheduling, and synchronization.", qs:[
+Q("How do threads differ from processes?",["Threads in the same process share memory","Threads each have fully separate memory","Threads only exist on GPUs","Processes can't run concurrently"],0,"Threads share their process's address space, which makes communication easy and race conditions possible.",["","That describes separate processes.","CPUs run threads all the time.","The OS runs many processes concurrently."]),
+Q("What is the kernel?",["A web browser","The core of the OS, managing the CPU, memory, and devices","A file format","A programming language"],1,"The kernel runs with full privileges and controls programs' access to hardware.",["Browsers are ordinary applications.","","It's software, not a format.","It's written in languages like C."]),
+Q("A context switch is:",["Changing your desktop wallpaper","The CPU saving one task's state and loading another's","Switching programming languages","Rebooting"],1,"It's how one CPU appears to run many tasks, and each switch costs a little time.",["Wallpaper isn't involved.","","Languages aren't involved.","No reboot is involved."]),
+Q("Which is one of the four required conditions for deadlock?",["High CPU usage","Circular wait","Too much RAM","Using Python"],1,"Deadlock needs mutual exclusion, hold and wait, no preemption, and circular wait. Break any one and deadlock can't happen.",["Busy CPUs don't cause deadlock.","","Memory amount isn't a deadlock condition.","Deadlock can happen in any language."]),
+Q("Virtual memory gives each process:",["Its own address space, which may be partly backed by disk","Unlimited real RAM","Direct access to other processes' memory","Only a virtual CPU"],0,"The OS maps virtual addresses to RAM or disk, which isolates processes and lets programs use more than physical RAM.",["","Physical RAM is still limited.","Isolation is the point; processes can't see each other's memory.","Virtual memory is about memory, not CPUs."]),
+Q("A page fault happens when:",["A web page fails to load","A program accesses memory that isn't currently in RAM","The disk is full","A program divides by zero"],1,"The OS steps in, loads the page from disk or allocates it, then resumes the program.",["Web pages aren't related.","","Disk space is a different problem.","That's an arithmetic exception."]),
+Q("A system call is:",["Calling tech support","A program asking the kernel to do a privileged task, like opening a file","A phone app","A function that never returns"],1,"Programs run in user mode and use system calls to cross into the kernel for I/O and other protected work.",["Not a phone call.","","Not an app.","Most system calls return."]),
+Q("A race condition is:",["A fast algorithm","A bug where the result depends on the timing of unsynchronized access to shared data","A benchmark","A scheduling algorithm"],1,"Two threads incrementing one counter without a lock can lose updates.",["Speed isn't the issue.","","It's a bug, not a measurement.","It's a defect, not a scheduler."]),
+Q("What does a mutex do?",["Lets only one thread at a time into a critical section","Speeds up threads","Copies memory","Removes deadlocks automatically"],0,"A mutex is a lock: acquire it, use the shared resource, release it.",["","Locks add waiting; they make code correct, not faster.","No copying is involved.","Careless locking can actually cause deadlocks."]),
+Q("In round-robin scheduling:",["The shortest job always runs first","Each process gets a fixed time slice, in turn","One process runs until it finishes","Priority is random"],1,"Processes cycle through the CPU in equal slices, which keeps things fair and responsive.",["That's shortest-job-first.","","That's non-preemptive first-come, first-served.","It's orderly, not random."]),
+Q("Thrashing means:",["The CPU is overheating","The system spends most of its time swapping pages instead of doing useful work","A disk is failing","Too many browser tabs are open"],1,"When the working sets don't fit in RAM, constant paging grinds everything to a halt.",["That's a hardware or thermal issue.","","That's hardware failure.","Tabs might trigger it, but thrashing is the paging behavior itself."]),
+Q("What does `fork()` do in Unix?",["Creates a child process that's a copy of the parent","Deletes a process","Splits a file in two","Creates a Git branch"],0,"After `fork`, two processes continue from the same point; the return value tells each one whether it's the child.",["","That's `kill`.","File splitting is unrelated.","Git uses the same word, but this is unrelated."]),
+Q("`chmod 755 script.sh` gives:",["Everyone full access","The owner read/write/execute; group and others read/execute","Access to the owner only","Execute permission to no one"],1,"7 = rwx and 5 = r-x, so the owner gets rwx, and the group and others get r-x.",["That would be 777.","","That would be 700.","5 includes execute."]),
+Q("Starvation means:",["A process waits forever because others keep getting the resource","The system runs out of RAM","A battery dies","A deadlock"],0,"For example, low-priority tasks never run if high-priority ones keep arriving. 'Aging' priorities fixes this.",["","That's memory exhaustion.","Not related.","In a deadlock nobody progresses; with starvation, others do."]),
+Q("Why do CPUs have user mode and kernel mode?",["To save power","So ordinary programs can't directly touch hardware or other programs' memory","To run two operating systems","For graphics"],1,"Privilege separation protects the system from buggy or malicious apps.",["It's about protection, not power.","","That's virtualization.","It's unrelated to graphics."]),
+Q("A hardware interrupt is:",["A user closing an app","A signal that makes the CPU pause and handle an event, like a key press","A program crash","A slow network"],1,"Devices raise interrupts so the CPU doesn't have to keep checking them.",["That's a user action.","","Crashes are exceptions or faults.","That's latency."]),
+Q("A counting semaphore initialized to 3 allows:",["Exactly one thread","Up to 3 threads to hold the resource at once","Unlimited threads","Three deadlocks"],1,"Each acquire decrements the count; at 0, the next thread waits.",["That would be a semaphore of 1, which works like a mutex.","","It caps access at the count.","It's a synchronization tool, not a problem."]),
+Q("A zombie process is:",["A virus","A finished process whose parent hasn't yet collected its exit status","A frozen process using CPU","A process with no memory"],1,"It stays in the process table until the parent calls `wait()`.",["It isn't malware.","","Zombies use no CPU.","That isn't the definition."]),
+Q("Caches work well mainly because of:",["Locality of reference: programs reuse recent and nearby data","Bigger disks","Faster networks","Random access patterns"],0,"Programs tend to reuse the same data (temporal locality) and data near it (spatial locality).",["","Disk size doesn't matter here.","Unrelated.","Random access would make caches much less useful."]),
+Q("Preemptive multitasking means:",["Programs must voluntarily give up the CPU","The OS can interrupt a running task to run another","Only one program can run","Tasks run truly in parallel on one core"],1,"Timer interrupts let the OS take back the CPU, so one misbehaving program can't freeze everything.",["That's cooperative multitasking.","","Many programs can run.","One core interleaves tasks; it doesn't run them in parallel."])
+]},
+{ id:"agile", name:"Software Dev Principles", blurb:"Modeled on Clean Agile: Iron Cross, velocity, XP practices, bills of rights.", qs:[
+Q("In Clean Agile, what is the 'Iron Cross' of project management?",["Good, fast, cheap, done: you can only get three","Plan, build, test, ship","Scrum, Kanban, XP, Lean","Requirements, design, code, deploy"],0,"Martin's point is that you can't have all four, so a good manager adjusts these levers instead of demanding everything.",["","That's a generic lifecycle.","Those are methods.","That's waterfall's sequence."]),
+Q("When velocity shows the team will miss the date, what does Agile prefer to adjust?",["Quality","Scope","Hours, through mandatory overtime","The data"],1,"Agile manages projects by reprioritizing and cutting scope. Quality isn't negotiable, and overtime isn't sustainable.",["Cutting quality creates a mess that slows everything down later.","","Overtime breaks sustainable pace and burns out the team.","Hiding the data defeats the purpose."]),
+Q("According to Clean Agile, what's the most important thing early iterations produce for management?",["Hope","Data that shows the real schedule","Documentation","Marketing material"],1,"Martin argues Agile replaces hope with measured velocity early on, so you manage with facts instead of wishes.",["Hope is exactly what the data replaces.","","Documentation isn't the point.","Not related."]),
+Q("What is 'Yesterday's Weather'?",["A standup ritual","Planning the next iteration around the velocity of the last one","A retrospective game","A bug-tracking tool"],1,"The best predictor of how much the team can do is what it actually did last time.",["It's not a standup practice.","","It's not a game.","It's not a tool."]),
+Q("Velocity measures:",["Lines of code per day","Story points completed per iteration","Number of commits","Hours worked"],1,"It's the points a team completes per iteration, used for planning, not for comparing teams.",["Lines of code are a poor productivity measure.","","Commits don't measure value.","Hours don't measure output."]),
+Q("Story points are:",["Exact hours","A relative estimate of effort compared with other stories","Customer ratings","Bug counts"],1,"Teams compare stories with each other. Velocity then converts points into calendar time.",["They're deliberately not hours.","","They aren't ratings.","They aren't bugs."]),
+Q("Which is a value from the 2001 Agile Manifesto?",["Comprehensive documentation over working software","Working software over comprehensive documentation","Following a plan over responding to change","Processes and tools over individuals and interactions"],1,"The Manifesto values working software, individuals and interactions, customer collaboration, and responding to change.",["That's reversed.","","Reversed: responding to change is valued more.","Reversed: individuals and interactions come first."]),
+Q("Where and when was the Agile Manifesto written?",["Silicon Valley, 1995","Snowbird, Utah, in 2001","London, 2010","MIT, 1985"],1,"Seventeen practitioners, Robert Martin among them, met at Snowbird in February 2001.",["Wrong place and year.","","Wrong place and year.","Wrong place and year."]),
+Q("What is the TDD cycle?",["Write code, then tests, then ship","Red (a failing test), green (make it pass), refactor","Design, code, debug","Test only at the end"],1,"Write a failing test, write the simplest code that passes it, then clean up while the tests stay green.",["Tests come first in TDD.","","That leaves out the test-first discipline.","TDD tests continuously."]),
+Q("Simple design means:",["Building for every possible future need","Making the tests pass with the simplest code that shows intent and has no duplication","No design at all","Using the fewest files"],1,"Kent Beck's rules, in order: passes the tests, reveals intent, no duplication, fewest elements.",["That's speculative generality, which YAGNI warns against.","","Simple doesn't mean careless.","File count isn't the measure."]),
+Q("In Clean Agile, who defines the acceptance tests for a story?",["Only the developers","The business side (BAs and QA), describing what 'done' means","The CEO","Nobody; they're optional"],1,"Business analysts and QA write the acceptance tests, developers automate them, and passing them defines when a story is done.",["Developers automate them, but the business decides what they say.","","Not the CEO.","They're central to the practice."]),
+Q("Continuous integration means:",["Merging once per release","Integrating and testing everyone's code many times a day","Deploying every second","Having a CI server, nothing more"],1,"Frequent small merges with automated tests keep the main branch working and conflicts small.",["That's the 'merge hell' CI avoids.","","Deploying is a separate question.","The tool helps, but the practice is frequent integration."]),
+Q("Sustainable pace means:",["Crunching before every deadline","Working at a pace the team can keep up indefinitely","Working only two days a week","Speeding up every iteration"],1,"Martin calls a software project a marathon, not a sprint: overtime brings short gains and long-term damage.",["Crunch is what it warns against.","","Not literally.","Velocity should be stable, not forced up."]),
+Q("Collective ownership means:",["Each module has one owner who alone may change it","Any team member may improve any part of the code","Management owns the code","It only applies to open source"],1,"No code silos, so knowledge spreads and nobody becomes a bottleneck.",["That's the silo model it rejects.","","That's not the point.","It applies to any team."]),
+Q("In the Circle of Life diagram, which practices make up the inner, technical ring?",["Planning Game, Small Releases, Acceptance Tests, Whole Team","TDD, Refactoring, Simple Design, Pair Programming","Sustainable Pace, Collective Ownership, Continuous Integration, Metaphor","Standups, Burndowns, Retros, Demos"],1,"The inner ring is the engineering discipline that holds everything else up.",["Those are the outer, business-facing practices.","","Those are the middle-ring team practices.","Those are Scrum ceremonies, not the Circle of Life."]),
+Q("Which is in the developers' Bill of Rights?",["The right to skip testing","The right to produce high-quality work at all times","The right to ignore priorities","The right to never estimate"],1,"Developers also have the right to make and update their own estimates and to ask for help.",["Testing is part of quality work.","","Developers have the right to know the priorities, not to ignore them.","They have the right to make their own estimates, not to skip them."]),
+Q("Which is in the customers' Bill of Rights?",["The right to change priorities","The right to demand every feature by a fixed date","The right to set developers' estimates for them","The right to cut testing"],0,"Customers can change their minds and reprioritize; Agile treats change as normal, not as a problem.",["","That ignores the Iron Cross.","Developers make their own estimates.","Quality isn't negotiable."]),
+Q("What's the main benefit of small releases?",["Fewer meetings","Fast feedback from real users","Less code","Bigger marketing launches"],1,"Delivering often means you learn sooner whether you're building the right thing.",["That isn't the goal.","","The amount of code is the same; it just ships sooner.","Small releases are the opposite of big launches."]),
+Q("Refactoring is:",["Adding new features","Improving code structure without changing what it does","Rewriting everything from scratch","Fixing bugs"],1,"The tests stay green while the design gets cleaner.",["That changes behavior.","","Big rewrites are the risky thing refactoring avoids.","Bug fixes change behavior."]),
+Q("The Boy Scout Rule says:",["Always be prepared with documentation","Leave the code a little cleaner than you found it","Never touch other people's code","Camp near the server room"],1,"Small, steady cleanups stop code from rotting.",["It's not about documentation.","","That goes against collective ownership.","Just a joke option."])
+]},
+{ id:"ds", name:"Data Structures", blurb:"Stacks, queues, hashing, trees, graphs, and Big-O.", qs:[
+Q("A stack is:",["FIFO","LIFO","Always sorted","Random access only"],1,"Last in, first out, like a stack of plates: push and pop both happen at the top.",["That's a queue.","","Stacks aren't sorted.","Stacks restrict access to the top."]),
+Q("A queue is:",["FIFO","LIFO","A tree","A hash table"],0,"First in, first out, like a line at a store.",["","That's a stack.","That's a different structure.","That's a different structure."]),
+Q("What's the average lookup time in a hash table?",["O(1)","O(log n)","O(n)","O(n²)"],0,"The hash jumps straight to a bucket. Lots of collisions can push the worst case to O(n).",["","That's a balanced tree or binary search.","That's a linear scan.","Far too slow."]),
+Q("Binary search requires:",["A linked list","Sorted data with random access","A hash table","Unique values only"],1,"It halves the search range each step, O(log n), which only works on sorted, indexable data.",["Linked lists can't jump to the middle quickly.","","Hash tables don't need binary search.","Duplicates are fine."]),
+Q("Which operation is faster in a linked list than in an array?",["Accessing the 500th element","Inserting at the front","Binary search","Sorting"],1,"Inserting at the head just rewires one pointer, O(1). An array has to shift every element over.",["Arrays do this in O(1); lists need O(n).","","Binary search needs random access.","Sorting isn't faster in a list."]),
+Q("Accessing `arr[i]` in an array takes:",["O(1)","O(log n)","O(n)","O(i²)"],0,"The memory address is computed directly from the index.",["","No searching happens.","No scanning happens.","Not related."]),
+Q("An in-order traversal of a binary search tree visits keys in:",["Random order","Sorted order","Reverse insertion order","Level by level"],1,"Left subtree, node, right subtree, so a BST comes out sorted.",["It's deterministic.","","Insertion order isn't preserved.","That's breadth-first order."]),
+Q("What's the worst-case search time in an unbalanced BST?",["O(1)","O(log n)","O(n)","O(n log n)"],2,"Insert sorted data and the tree becomes a linked list. Balanced trees like AVL and red-black trees stay O(log n).",["Too optimistic.","That only holds when the tree is balanced.","","Searching isn't that slow."]),
+Q("A min-heap is best for:",["Getting the smallest item quickly, as in a priority queue","Iterating in sorted order","Key-value lookup","Undo history"],0,"Peeking at the minimum is O(1); inserting and removing are O(log n).",["","Heaps aren't fully sorted.","That's a hash map.","That's a stack."]),
+Q("BFS on an unweighted graph finds:",["The shortest path by number of edges","The longest path","A minimum spanning tree","Nothing useful"],0,"BFS explores level by level with a queue, so it reaches each node by the fewest edges.",["","The longest path is a much harder problem.","That's Prim's or Kruskal's algorithm.","It's very useful."]),
+Q("DFS is usually implemented with:",["A queue","A stack, or recursion","A heap","A hash table alone"],1,"DFS goes deep first; the call stack or an explicit stack tracks where to backtrack.",["A queue gives you BFS.","","A heap gives you best-first search.","A visited set helps, but it doesn't drive the order."]),
+Q("Chaining handles hash collisions by:",["Rejecting the new key","Keeping a list of entries in each bucket","Growing the table forever","Sorting the keys"],1,"Keys that hash to the same bucket share a small list there.",["Collisions are normal and must be handled.","","Tables resize by a factor when needed, not forever.","That's not how it works."]),
+Q("Which structure is best for autocomplete by prefix?",["Trie","Stack","Queue","Heap"],0,"A trie stores strings character by character, so all words with the same prefix share a path.",["","Stacks don't index text.","Not related.","Heaps aren't built for prefixes."]),
+Q("Appending to a dynamic array, like a Python list, takes:",["Always O(n)","Amortized O(1)","O(log n)","It's impossible"],1,"Occasional resizes cost O(n), but they grow the capacity by a factor, so the average stays constant.",["Only the rare resize costs O(n).","","No tree is involved.","Lists append all the time."]),
+Q("Python's `dict` is implemented as:",["A linked list","A hash table","A binary tree","A sorted array"],1,"That's why key lookups are O(1) on average.",["Too slow for dict lookups.","","Python's dict isn't tree-based.","It isn't sorted."]),
+Q("Two nested loops that each run n times give:",["O(n)","O(2n)","O(n²)","O(log n)"],2,"The inner loop runs n times for each of n outer iterations: n × n.",["That's a single loop.","That's two loops one after the other, which simplifies to O(n).","","Far too fast."]),
+Q("Dijkstra's algorithm finds:",["Shortest paths when edge weights are non-negative","Cycles","Sorted order","Shortest paths with negative weights"],0,"It greedily settles the closest unsettled node each step, using a priority queue.",["","That's a different task.","That's sorting.","Negative weights need Bellman-Ford."]),
+Q("What's the height of a balanced binary tree with n nodes?",["About n","About log₂ n","About n²","About √n"],1,"Each level doubles the capacity, so a million nodes fit in about 20 levels.",["That's a degenerate tree.","","Height can't exceed n.","Not for binary trees."]),
+Q("A set is the best choice when you need:",["Duplicates kept in order","Unique items and fast membership checks","Sorted output by default","Key-value pairs"],1,"Python sets are hash-based, so `x in s` is O(1) on average.",["Sets drop duplicates and have no order.","","Python sets aren't sorted.","That's a dict."]),
+Q("Which graph representation suits a sparse graph?",["Adjacency matrix","Adjacency list","A single array of nodes","A stack"],1,"Lists store only the edges that exist; a matrix always uses V² space.",["It wastes space when there are few edges.","","That stores no edges.","Not a graph representation."])
+]},
+{ id:"sql", name:"SQL", blurb:"Queries, joins, grouping, NULLs, keys, and transactions.", qs:[
+Q("Which query returns users older than 30?",["`SELECT * FROM users WHERE age > 30;`","`SELECT * WHERE age > 30 FROM users;`","`GET users WHERE age > 30;`","`SELECT users IF age > 30;`"],0,"The order is SELECT, then FROM, then WHERE.",["","FROM must come before WHERE.","GET isn't SQL.","SQL uses WHERE, not IF."]),
+Q("What's the difference between WHERE and HAVING?",["None","WHERE filters rows before grouping; HAVING filters groups after GROUP BY","HAVING is faster","WHERE only works on text"],1,"Use HAVING for conditions on aggregates, like `HAVING COUNT(*) > 5`.",["They run at different stages.","","Speed isn't the difference.","WHERE works on any type."]),
+Q("An INNER JOIN returns:",["All rows from both tables","Only rows that match in both tables","All rows from the left table","Only rows that don't match"],1,"Rows without a partner on the other side are dropped.",["That's a FULL OUTER JOIN.","","That's a LEFT JOIN.","That's an anti-join pattern."]),
+Q("A LEFT JOIN from customers to orders includes customers with no orders. What appears in their order columns?",["0","NULL","An error","Empty strings"],1,"Missing matches are filled with NULL.",["SQL doesn't invent zeros.","","The query is valid.","It's NULL, not an empty string."]),
+Q("A primary key must be:",["Unique and not NULL","Text","Auto-incremented","Indexed by hand"],0,"It identifies each row exactly once.",["","It can be any type.","Common, but not required.","Most databases index it automatically."]),
+Q("A foreign key:",["Encrypts data","References a key in another table to link rows","Is a backup key","Is any unique column"],1,"For example, `orders.customer_id` points to `customers.id`, and the database enforces that the customer exists.",["Not encryption.","","Not a backup.","That's a unique constraint."]),
+Q("What's the difference between `COUNT(*)` and `COUNT(email)`?",["None","`COUNT(email)` skips rows where email is NULL","`COUNT(*)` skips NULLs","`COUNT(email)` counts unique emails"],1,"`COUNT(*)` counts every row; `COUNT(column)` counts only non-NULL values.",["They differ whenever NULLs exist.","","That's reversed.","That's `COUNT(DISTINCT email)`."]),
+Q("How do you find rows where `phone` is missing?",["`WHERE phone = NULL`","`WHERE phone IS NULL`","`WHERE phone == NULL`","`WHERE phone = ''`"],1,"NULL means 'unknown,' so `= NULL` is never true. Use IS NULL.",["This always returns nothing.","","`==` isn't standard SQL.","An empty string isn't NULL."]),
+Q("How do you sort by price, highest first?",["`ORDER BY price DESC`","`SORT price DOWN`","`ORDER BY price ASC`","`GROUP BY price DESC`"],0,"DESC means descending.",["","That isn't SQL.","ASC is lowest first, and it's the default.","GROUP BY groups rows; it doesn't sort them."]),
+Q("`SELECT DISTINCT city FROM users` returns:",["Each city once","Only cities with exactly one user","The first city","Cities in sorted order"],0,"DISTINCT removes duplicate rows from the result.",["","That needs GROUP BY with `HAVING COUNT(*) = 1`.","It returns every distinct value.","Order isn't guaranteed without ORDER BY."]),
+Q("What's the right defense against SQL injection?",["Parameterized queries (prepared statements)","Building queries by concatenating strings","Hiding the database name","Writing keywords in uppercase"],0,"Parameters keep user input as data, so it can't change the query's structure.",["","That's exactly what causes injection.","Obscurity doesn't stop injection.","Keyword case doesn't matter."]),
+Q("What's the trade-off when you add an index?",["Faster reads, but slightly slower writes and extra storage","Everything gets faster, at no cost","Slower reads","It deletes duplicates"],0,"Every insert and update also has to update the index.",["","There's always a write and storage cost.","Indexes speed up reads.","That's a UNIQUE constraint, and it rejects duplicates rather than deleting them."]),
+Q("Normalization aims to:",["Reduce duplicated data and update anomalies","Make every table a single column","Encrypt tables","Speed up every query"],0,"Store each fact once and link related data with keys.",["","Not literally.","Not related.","It can add joins; denormalizing is sometimes faster for reads."]),
+Q("The A in ACID, atomicity, means:",["A transaction happens entirely or not at all","Data is stored as atoms","Queries run asynchronously","Tables are small"],0,"If any step fails, the whole transaction rolls back.",["","Just a pun.","Not related.","Not related."]),
+Q("Which statement removes a table entirely, structure and all?",["DELETE","TRUNCATE","DROP TABLE","REMOVE"],2,"DROP TABLE deletes the table definition along with its data.",["DELETE removes rows but keeps the table.","TRUNCATE empties the table but keeps it.","","REMOVE isn't a SQL statement."]),
+Q("In PostgreSQL, MySQL, or SQLite, how do you get only the first 10 rows?",["`LIMIT 10`","`TOP ROWS 10`","`FIRST 10 ONLY`","`MAX 10`"],0,"LIMIT caps the number of rows returned. SQL Server uses `TOP 10` instead.",["","Not valid syntax.","Not valid; the standard form is `FETCH FIRST 10 ROWS ONLY`.","MAX is an aggregate function."]),
+Q("Which query gives the average salary per department?",["`SELECT dept, AVG(salary) FROM emp GROUP BY dept;`","`SELECT AVG(salary) FROM emp;`","`SELECT dept, salary FROM emp ORDER BY dept;`","`SELECT dept, AVG(salary) FROM emp;`"],0,"GROUP BY splits the rows by department, and AVG runs once per group.",["","That's one company-wide average.","That lists rows without averaging anything.","Without GROUP BY, this errors or gives a misleading single row."]),
+Q("Why does `WHERE COUNT(*) > 5` fail?",["COUNT doesn't exist","WHERE runs before grouping, so aggregates aren't computed yet","Keywords must be lowercase","5 is too small"],1,"The logical order is FROM, WHERE, GROUP BY, HAVING, SELECT. Use HAVING for this.",["COUNT exists.","","Case doesn't matter.","Not related."]),
+Q("What's the difference between UNION and UNION ALL?",["UNION removes duplicate rows; UNION ALL keeps them","UNION ALL removes duplicates","They join tables side by side","There's no difference"],0,"UNION ALL is faster when duplicates are impossible or you want to keep them.",["","That's reversed.","That's a JOIN.","They differ in how they handle duplicates."]),
+Q("`WHERE name LIKE 'A%'` matches names that:",["Start with A","End with A","Contain only the letter A","Equal 'A%' exactly"],0,"`%` matches any sequence of characters.",["","That would be `'%A'`.","That's not what the pattern means.","Here `%` is a wildcard, not a literal character."])
+]},
+{ id:"frontend", name:"Front-End Dev", blurb:"HTML semantics, CSS layout, JavaScript, the DOM, and React basics.", qs:[
+Q("Which HTML element is the semantic choice for a site's main navigation links?",["`<div>`","`<nav>`","`<span>`","`<section>`"],1,"`<nav>` tells browsers and screen readers that this block is navigation.",["It works, but it carries no meaning.","","An inline element with no meaning.","A generic section, not specifically navigation."]),
+Q("What's the order of the CSS box model, from the inside out?",["Content, padding, border, margin","Margin, border, padding, content","Content, margin, border, padding","Border, content, padding, margin"],0,"Padding is inside the border; margin is outside it.",["","That's from the outside in.","Margin is the outermost layer.","Content is the core."]),
+Q("In a flex row, `justify-content: center` centers items:",["Vertically","Along the main axis, which is horizontal in a row","Only their text","In a grid"],1,"`justify-content` works on the main axis; `align-items` handles the cross axis.",["That's `align-items` in a row.","","It moves the boxes, not just the text.","This question is about flexbox."]),
+Q("What's the difference between `display: none` and `visibility: hidden`?",["None","`display: none` removes the element from the layout; `visibility: hidden` keeps its space","`visibility: hidden` deletes it from the DOM","`display: none` only works on images"],1,"A hidden element still takes up room; a `display: none` element doesn't.",["The layout differs.","","Neither removes the element from the DOM.","It works on any element."]),
+Q("Which selector has the highest specificity?",["`p`","`.card`","`#header`","`*`"],2,"An ID beats a class, which beats an element. Inline styles and `!important` beat all three.",["Element selectors are the weakest.","Classes are weaker than IDs.","","The universal selector has zero specificity."]),
+Q("In JavaScript, what does `const` prevent?",["Changing an object's properties","Reassigning the variable","Using it in loops","Reading it"],1,"`const obj = {}` can still do `obj.x = 1`; you just can't write `obj = somethingElse`.",["The object itself is still mutable.","","It's fine in `for...of` loops.","You can always read it."]),
+Q("What's the difference between `===` and `==`?",["`===` compares without type conversion","`===` is slower","`==` is the strict one","There's no difference"],0,"`0 == \"0\"` is true, but `0 === \"0\"` is false.",["","Any speed difference is negligible.","That's reversed.","They differ whenever the types differ."]),
+Q("Which line selects the first element with the class `card`?",["`document.querySelector(\".card\")`","`document.getElementById(\"card\")`","`document.select(\"card\")`","`$card`"],0,"`querySelector` takes a CSS selector and returns the first match.",["","That looks for an id, not a class.","Not a real method.","Not valid without a library."]),
+Q("How do you run code when a button is clicked?",["`btn.addEventListener(\"click\", handler)`","`btn.onclick = handler()`","`btn.click(handler)`","`listen(btn)`"],0,"Pass the function itself; the browser calls it on each click.",["","That calls `handler` immediately and assigns its return value.","`click()` fires a click; it doesn't register a handler.","Not a built-in function."]),
+Q("`await` can be used with:",["Promises, inside an async function or at the top level of a module","Any loop","CSS","HTML attributes"],0,"`await` pauses the async function until the Promise settles.",["","Loops aren't awaitable on their own.","Not related.","Not related."]),
+Q("After `const res = await fetch(url)`, how do you get the JSON body?",["`res.body`","`await res.json()`","`JSON(res)`","`res.data`"],1,"`fetch` resolves to a Response, and `.json()` reads and parses the body, also asynchronously.",["That's a raw stream.","","Not a function.","That's axios, not fetch."]),
+Q("What makes a layout adapt to phone and desktop widths?",["Media queries, like `@media (max-width: 600px)`","Bigger images","More `<div>`s","`<table>` layouts"],0,"Media queries apply different CSS at different screen sizes.",["","That only makes pages slower.","More markup doesn't make a layout adapt.","Table layouts are rigid."]),
+Q("What's the main purpose of the `alt` attribute on `<img>`?",["SEO only","Describing the image for screen readers, and when it fails to load","Changing the image size","Lazy loading"],1,"It's essential for accessibility. Use `alt=\"\"` for purely decorative images.",["It helps SEO too, but accessibility is the main reason.","","That's `width` and `height`.","That's `loading=\"lazy\"`."]),
+Q("In React, calling a state setter like `setCount(5)`:",["Changes the variable immediately everywhere","Schedules a re-render with the new value","Reloads the page","Does nothing"],1,"React re-renders the component with the updated state.",["The current render still sees the old value.","","No page reload happens.","It triggers a render."]),
+Q("`localStorage` values:",["Expire when the tab closes","Persist across reloads and are stored as strings","Are shared with every website","Are sent to the server automatically"],1,"Use `JSON.stringify` and `JSON.parse` to store objects.",["That's `sessionStorage`.","","They're scoped to one origin.","Cookies are sent automatically; localStorage isn't."]),
+Q("Event bubbling means a click on a button:",["Only fires on the button","Also fires on its parent elements, moving up the tree","Fires twice","Cancels the parents' events"],1,"That's why one listener on a parent can handle clicks on many children (event delegation).",["It propagates upward.","","It fires once per element along the path.","Only `stopPropagation` stops it."]),
+Q("`position: absolute` positions an element relative to:",["The browser window, always","The nearest ancestor whose position isn't `static`","Its previous sibling","Its own normal spot"],1,"If no ancestor is positioned, it uses the initial containing block, roughly the page.",["That's `position: fixed`.","","Siblings aren't used.","That's `position: relative`."]),
+Q("What does `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">` do?",["Adds SEO keywords","Makes mobile browsers use the real device width instead of a zoomed-out desktop width","Disables zoom","Sets the page title"],1,"Without it, phones render a desktop-width page and shrink it down.",["Not related to SEO.","","It doesn't disable zoom; `user-scalable=no` would.","That's the `<title>` element."]),
+Q("CSS Grid is especially suited for:",["Two-dimensional layouts with rows and columns","A single row of items","Animations","Fonts"],0,"Grid controls both axes at once; flexbox is mainly one-dimensional.",["","Flexbox is simpler for that.","Animations use `transition` or `animation`.","Not related."]),
+Q("`<script src=\"app.js\" defer>`:",["Runs the script before the HTML is parsed","Downloads in parallel and runs after the HTML is parsed, in order","Never runs","Runs only on click"],1,"`defer` avoids blocking the page and keeps scripts in order.",["That's the default blocking behavior.","","It does run.","Not related to clicks."])
+]},
+{ id:"git", name:"Git & Version Control", blurb:"Commits, branches, merging, undoing safely, and deploy triggers.", qs:[
+Q("How do you copy a remote repository to your machine?",["`git clone <url>`","`git copy <url>`","`git pull <url>` in an empty folder","`git init <url>`"],0,"`clone` downloads the repo with its full history and sets up `origin`.",["","Not a Git command.","`pull` needs an existing repo.","`init` creates a new, empty repo."]),
+Q("What does `git add file.py` do?",["Commits the file","Stages the file's changes for the next commit","Uploads it to GitHub","Creates the file"],1,"Staging chooses what goes into the next commit.",["That's `git commit`.","","That's `git push`.","The file must already exist."]),
+Q("`git commit -m \"msg\"`:",["Uploads to GitHub","Saves a snapshot of the staged changes in your local history","Deletes old commits","Merges branches"],1,"Commits stay local until you push.",["That needs `git push`.","","Commits add history; they don't delete it.","That's `git merge`."]),
+Q("`git push`:",["Downloads changes","Sends your local commits to the remote","Stages files","Creates a branch"],1,"It updates the remote branch with your commits.",["That's `fetch` or `pull`.","","That's `add`.","That's `branch` or `switch -c`."]),
+Q("`git pull` is essentially:",["`git fetch` followed by `git merge` (or rebase)","`git push` in reverse, with no merging","`git clone` run again","`git add` plus `git commit`"],0,"It downloads new commits and integrates them into your branch.",["","It does integrate the changes.","It works on an existing repo.","That's the commit flow."]),
+Q("Which command creates a new branch and switches to it?",["`git switch -c feature`","`git branch -d feature`","`git merge feature`","`git push feature`"],0,"`git checkout -b feature` does the same thing.",["","`-d` deletes a branch.","Merge combines branches.","Push uploads commits."]),
+Q("A merge conflict happens when:",["Two branches changed the same lines differently","You have too many branches","Your internet drops","You commit too often"],0,"Git can't choose between the two versions, so you edit the file and commit the result.",["","The number of branches doesn't matter.","Merging happens locally.","Not related."]),
+Q("What is `.gitignore` for?",["Hiding commits","Listing files Git shouldn't track, like `node_modules` or `.env`","Ignoring merge conflicts","Ignoring other people"],1,"It keeps build output and secrets out of the repo.",["Commits can't be hidden this way.","","Conflicts still need resolving.","Just a joke option."]),
+Q("`git status` shows:",["Your GitHub followers","Which files are modified, staged, or untracked","Server uptime","The full commit history"],1,"Run it often to see where things stand.",["Not related.","","Not related.","That's `git log`."]),
+Q("To undo a commit that's already been pushed to a shared branch, the safest choice is:",["`git revert <commit>`","`git reset --hard` and a force push","Deleting the repo","Editing the files on GitHub without a commit"],0,"`revert` adds a new commit that undoes the change, without rewriting anyone's history.",["","Rewriting shared history breaks teammates' copies.","Far too extreme.","Every change on GitHub is a commit anyway."]),
+Q("`git reset --hard HEAD`:",["Saves your work","Throws away all uncommitted changes to tracked files","Deletes the remote","Is always harmless"],1,"It resets your files to the last commit, and uncommitted work is lost.",["It does the opposite.","","It only affects your local copy.","It can destroy work."]),
+Q("A pull request is:",["A request to download code","A proposal to merge a branch, with review and discussion","A core Git command","A bug report"],1,"Hosts like GitHub use pull requests for code review before merging.",["Not a download.","","It's a GitHub/GitLab feature, not part of core Git.","That's an issue."]),
+Q("`HEAD` refers to:",["The first commit ever","The commit or branch you currently have checked out","The remote server","The newest file"],1,"It moves as you commit or switch branches.",["That's the root commit.","","That's `origin`.","Not related."]),
+Q("`git stash` is used to:",["Delete changes forever","Shelve uncommitted changes temporarily so you can switch tasks","Hide the repo","Compress history"],1,"`git stash pop` brings the changes back.",["They can be restored.","","Not related.","Not related."]),
+Q("Why avoid rebasing a branch others have already pulled?",["Rebasing is slow","Rebasing rewrites commits, so their copies no longer match yours","It's against the rules of Git","It deletes the branch"],1,"Rebasing creates new commit IDs, which leaves others with duplicated or conflicting history.",["Speed isn't the issue.","","Git allows it; it's just risky on shared branches.","The branch survives."]),
+Q("By default, the remote you cloned from is named:",["`main`","`origin`","`master`","`upstream`"],1,"`origin` is the default remote name.",["`main` is a branch name.","","`master` is an older default branch name.","By convention, `upstream` names the original repo a fork came from."]),
+Q("You accidentally committed and pushed an API key. What's the most important step?",["Delete the line in a new commit and move on","Revoke or rotate the key right away, because it's still in the history","Make the repo private later","Rename the file"],1,"The key stays in Git history and may already have been scraped. Treat it as compromised.",["The old commit still contains it.","","Too late; it may already be copied.","The history still has it."]),
+Q("`git diff` with no arguments shows:",["Changes in your working files that aren't staged yet","Commits on the remote","Branch names","Merge history"],0,"Use `git diff --staged` to see what's already staged.",["","That needs a fetch, then a log or diff against origin.","That's `git branch`.","That's `git log --graph`."]),
+Q("`git log --oneline` shows:",["A compact list of commits, one per line","Only today's changes","Deleted files","Remote URLs"],0,"Each line shows a short hash and the commit message.",["","It shows the whole history.","Not specifically.","That's `git remote -v`."]),
+Q("With Netlify connected to a GitHub repo, what usually triggers a production deploy?",["Opening the Netlify dashboard","Pushing or merging to the production branch, such as `main`","Running `git status`","Creating a local branch"],1,"Each push to the production branch builds and deploys the site. Pushes to other branches or pull requests make free preview deploys instead.",["Viewing the dashboard doesn't deploy anything.","","`status` only reads local state.","Local branches aren't seen until pushed, and non-production branches make previews."])
+]}
+];
+
+/* ---------- helpers ---------- */
+const $app = document.getElementById("app");
+const $timer = document.getElementById("timer");
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function fmt(s){ return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); }
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function mmss(s){ s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+const LETTERS = ["A","B","C","D"];
+function loadBest(id){ try { const v = localStorage.getItem("quizBest:" + id); return v === null ? null : Number(v); } catch(e){ return null; } }
+function saveBest(id, score){ try { const b = loadBest(id); if (b === null || score > b) localStorage.setItem("quizBest:" + id, String(score)); } catch(e){} }
+
+/* ---------- state ---------- */
+let S = null;      // current quiz session
+let tick = null;   // timer interval
+
+function stopTimer(){ if (tick) { clearInterval(tick); tick = null; } $timer.classList.add("hidden"); }
+
+/* ---------- home ---------- */
+function renderHome(){
+  stopTimer(); S = null;
+  const cards = TOPICS.map((t, i) => {
+    const b = loadBest(t.id);
+    return `<button class="topic" data-id="${t.id}">
+      <span class="num">TOPIC ${String(i + 1).padStart(2, "0")}</span>
+      <span class="name">${esc(t.name)}</span>
+      <span class="blurb">${esc(t.blurb)}</span>
+      <span class="best">${b === null ? "Not taken yet" : "Best score: <b>" + b + "/" + QUESTIONS_PER_QUIZ + "</b>"}</span>
+    </button>`;
+  }).join("");
+  $app.innerHTML = `
+    <h1>Pick a topic</h1>
+    <p class="lead">Choose one of 10 computer science topics. You'll get 20 multiple-choice questions against the clock, then a full breakdown of what you got right, what you got wrong, and why.</p>
+    <div class="rules">
+      <span class="chip">20 questions</span>
+      <span class="chip">${TIME_LIMIT / 60} minute time limit</span>
+      <span class="chip">Auto-submits when time runs out</span>
+      <span class="chip">Keys: 1–4 to answer, ← → to move</span>
+    </div>
+    <div class="grid">${cards}</div>`;
+  $app.querySelectorAll(".topic").forEach(el => el.addEventListener("click", () => startQuiz(el.dataset.id)));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- quiz ---------- */
+function startQuiz(id){
+  const topic = TOPICS.find(t => t.id === id);
+  const items = shuffle(topic.qs).slice(0, QUESTIONS_PER_QUIZ).map(q => ({
+    q: q.q, w: q.w,
+    opts: shuffle(q.o.map((text, i) => ({ text, note: q.n[i] || "", correct: i === q.a })))
+  }));
+  S = { topic, items, answers: new Array(items.length).fill(null), cur: 0, start: Date.now(), done: false, confirming: false };
+  $timer.classList.remove("hidden");
+  updateTimer();
+  tick = setInterval(updateTimer, 250);
+  renderQuestion();
+}
+
+function remaining(){ return TIME_LIMIT - (Date.now() - S.start) / 1000; }
+
+function updateTimer(){
+  if (!S || S.done) return;
+  const r = remaining();
+  $timer.textContent = "⏱ " + mmss(r);
+  $timer.classList.toggle("low", r <= 60);
+  if (r <= 0) finish(true);
+}
+
+function renderQuestion(){
+  const i = S.cur, it = S.items[i], n = S.items.length;
+  const answered = S.answers.filter(a => a !== null).length;
+  const opts = it.opts.map((o, k) => `
+    <button class="opt ${S.answers[i] === k ? "sel" : ""}" data-k="${k}">
+      <span class="key">${LETTERS[k]}</span><span>${fmt(o.text)}</span>
+    </button>`).join("");
+  const dots = S.items.map((_, k) => `<button class="dot ${S.answers[k] !== null ? "done" : ""} ${k === i ? "cur" : ""}" data-k="${k}" aria-label="Question ${k + 1}">${k + 1}</button>`).join("");
+  const last = i === n - 1;
+  const unanswered = n - answered;
+  $app.innerHTML = `
+    <div class="card">
+      <div class="qmeta"><span>${esc(S.topic.name)} · Question ${i + 1} of ${n}</span><span>${answered}/${n} answered</span></div>
+      <div class="bar"><div style="width:${(answered / n) * 100}%"></div></div>
+      <h2 class="qtext">${fmt(it.q)}</h2>
+      <div class="opts">${opts}</div>
+      <div class="navrow">
+        <button class="btn" id="prev" ${i === 0 ? "disabled" : ""}>← Previous</button>
+        ${last ? `<button class="btn primary" id="submit">Submit quiz</button>` : `<button class="btn primary" id="next">Next →</button>`}
+      </div>
+      ${S.confirming ? `<div class="confirm"><span>You still have <b>${unanswered}</b> unanswered question${unanswered === 1 ? "" : "s"}. They'll count as wrong.</span>
+        <span class="actions"><button class="btn" id="keep">Keep going</button><button class="btn danger" id="force">Submit anyway</button></span></div>` : ""}
+      <div class="dots">${dots}</div>
+      ${!last ? `<div class="hint"><a href="#" id="early">Finish early and submit</a></div>` : ""}
+    </div>`;
+  $app.querySelectorAll(".opt").forEach(el => el.addEventListener("click", () => choose(Number(el.dataset.k))));
+  $app.querySelectorAll(".dot").forEach(el => el.addEventListener("click", () => go(Number(el.dataset.k))));
+  const g = id => document.getElementById(id);
+  if (g("prev")) g("prev").onclick = () => go(i - 1);
+  if (g("next")) g("next").onclick = () => go(i + 1);
+  if (g("submit")) g("submit").onclick = trySubmit;
+  if (g("early")) g("early").onclick = e => { e.preventDefault(); trySubmit(); };
+  if (g("keep")) g("keep").onclick = () => { S.confirming = false; const f = S.answers.indexOf(null); go(f === -1 ? i : f); };
+  if (g("force")) g("force").onclick = () => finish(false);
+}
+
+function choose(k){ S.answers[S.cur] = k; S.confirming = false; renderQuestion(); }
+function go(k){ if (k < 0 || k >= S.items.length) return; S.cur = k; S.confirming = false; renderQuestion(); }
+function trySubmit(){
+  if (S.answers.some(a => a === null)) { S.confirming = true; renderQuestion(); }
+  else finish(false);
+}
+
+/* ---------- results ---------- */
+function finish(timedOut){
+  if (!S || S.done) return;
+  S.done = true;
+  S.elapsed = Math.min(TIME_LIMIT, (Date.now() - S.start) / 1000);
+  S.timedOut = timedOut;
+  stopTimer();
+  S.results = S.items.map((it, i) => {
+    const pick = S.answers[i];
+    const status = pick === null ? "skip" : (it.opts[pick].correct ? "right" : "wrong");
+    return { it, pick, status };
+  });
+  S.score = S.results.filter(r => r.status === "right").length;
+  saveBest(S.topic.id, S.score);
+  renderResults("all");
+}
+
+function grade(p){ return p >= 90 ? "A" : p >= 80 ? "B" : p >= 70 ? "C" : p >= 60 ? "D" : "F"; }
+
+function renderResults(filter){
+  const n = S.items.length, pct = Math.round((S.score / n) * 100);
+  const wrong = S.results.filter(r => r.status !== "right").length;
+  const list = S.results
+    .map((r, i) => ({ r, i }))
+    .filter(x => filter === "all" || (filter === "right" ? x.r.status === "right" : x.r.status !== "right"))
+    .map(({ r, i }) => reviewItem(r, i)).join("") || `<p class="lead">Nothing here.</p>`;
+  $app.innerHTML = `
+    <div class="card">
+      <div class="score">
+        <div class="ring" style="--p:${pct}"><div><b>${S.score}/${n}</b><span>${pct}% · ${grade(pct)}</span></div></div>
+        <div>
+          <h1 style="margin-top:0">${esc(S.topic.name)} results</h1>
+          <div class="stats">
+            <div class="stat"><small>Correct</small><b>${S.score}</b></div>
+            <div class="stat"><small>Wrong or skipped</small><b>${wrong}</b></div>
+            <div class="stat"><small>Time used</small><b>${mmss(S.elapsed)}</b></div>
+            <div class="stat"><small>Time limit</small><b>${mmss(TIME_LIMIT)}</b></div>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="retake">Retake this topic</button>
+            <button class="btn" id="home">Choose another topic</button>
+          </div>
+        </div>
+      </div>
+      ${S.timedOut ? `<div class="notice">Time ran out, so the quiz was submitted automatically. Unanswered questions count as wrong.</div>` : ""}
+    </div>
+    <div class="tabs">
+      <button class="tab ${filter === "all" ? "on" : ""}" data-f="all">All (${n})</button>
+      <button class="tab ${filter === "wrong" ? "on" : ""}" data-f="wrong">Wrong or skipped (${wrong})</button>
+      <button class="tab ${filter === "right" ? "on" : ""}" data-f="right">Right (${S.score})</button>
+    </div>
+    <div class="review">${list}</div>`;
+  document.getElementById("retake").onclick = () => startQuiz(S.topic.id);
+  document.getElementById("home").onclick = renderHome;
+  $app.querySelectorAll(".tab").forEach(el => el.addEventListener("click", () => renderResults(el.dataset.f)));
+  if (filter === "all") window.scrollTo(0, 0);
+}
+
+function reviewItem(r, i){
+  const { it, pick, status } = r;
+  const correctOpt = it.opts.find(o => o.correct);
+  const opts = it.opts.map((o, k) => {
+    const cls = o.correct ? "correct" : (k === pick ? "picked" : "");
+    const tag = o.correct ? (k === pick ? "✓ Your answer · Correct" : "✓ Correct answer") : (k === pick ? "✗ Your answer" : "");
+    return `<li class="${cls}"><b>${LETTERS[k]}</b><span>${fmt(o.text)}</span>${tag ? `<span class="tag">${tag}</span>` : ""}</li>`;
+  }).join("");
+  let why;
+  if (status === "right") {
+    why = `<p><span class="lbl good">Why you got it right:</span> ${fmt(it.w)}</p>`;
+  } else if (status === "wrong") {
+    const chosen = it.opts[pick];
+    why = `<p><span class="lbl bad">Why your answer is wrong:</span> ${fmt(chosen.note || "That option doesn't match what the question asks.")}</p>
+           <p><span class="lbl good">Why "${fmt(correctOpt.text)}" is right:</span> ${fmt(it.w)}</p>`;
+  } else {
+    why = `<p><span class="lbl warn">You didn't answer this one.</span></p>
+           <p><span class="lbl good">Why "${fmt(correctOpt.text)}" is right:</span> ${fmt(it.w)}</p>`;
+  }
+  const label = status === "right" ? "Correct" : status === "wrong" ? "Wrong" : "Skipped";
+  return `<div class="ritem ${status}">
+      <div class="rhead"><span class="rnum">Question ${i + 1}</span><span class="badge ${status}">${label}</span></div>
+      <p class="rq">${fmt(it.q)}</p>
+      <ul class="ropts">${opts}</ul>
+      <div class="why">${why}</div>
+    </div>`;
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown", e => {
+  if (!S || S.done || e.altKey || e.ctrlKey || e.metaKey) return;
+  const k = e.key.toLowerCase();
+  const map = { "1":0, "2":1, "3":2, "4":3, "a":0, "b":1, "c":2, "d":3 };
+  if (k in map) { choose(map[k]); }
+  else if (e.key === "ArrowRight") { go(S.cur + 1); }
+  else if (e.key === "ArrowLeft") { go(S.cur - 1); }
+});
+
+renderHome();
+</script>
+</body>
+</html>
