@@ -60,7 +60,7 @@ Every improvement to the existing seven games since Wave 1, game by game.
 
 ## Imitation
 - **Cabinet:** now opens inside the cabinet page (Wave 1: a separate prototype page). No gameplay changes.
-- **Hosting error:** an error seen on the private deploy preview ("app.netlify.com will not allow Firefox to display the page") came from Netlify's preview login, not the game. Check that it doesn't appear on the public site.
+- **Hosting error:** an error seen on the private deploy preview ("app.netlify.com will not allow Firefox to display the page") came from Netlify's preview login, not the game. The student confirmed it does not appear on the public site.
 
 ## Not changed (known limits)
 - Imitation's opponent is a built-in rule-based chatbot, not Claude; the game says so.
