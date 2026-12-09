@@ -2,6 +2,56 @@
 
 One entry per task delegated to Claude: what was asked, what Claude produced, how it was verified. Entries record what happened; the student should review each one and add their own checks.
 
+## Phase map (reconstructed from Git history and PRs, 2026-12-09)
+
+Repository: `GrossAri/mcon368-cocktail-cabinet`. The three Oct 23 Claude sessions below kept no log of their own. Their entries are reconstructed from commit messages and PR descriptions, which record what each session reported verifying. The student's own testing in those phases is not recorded in Git.
+
+| Phase | Dates | What happened | Record |
+|---|---|---|---|
+| Setup (student) | Oct 23 | Repo created, README, requirement snapshots uploaded | commits `6458a26`..`1e5f411` |
+| **Wave 1** | Oct 23 | Claude sessions in parallel: cabinet + six games, and Imitation | PR #2, PR #1; entries below |
+| **Wave 2**: original game | Oct 23 | Echo Heist built in its own folder | commit `38a71d2`, `prototypes/wave2-original/README.md` |
+| Integration (Wave 1 + 2) | Dec 5-6 | All three workstreams merged into one cabinet; requirements audit | PR #3, `AUDIT.md`, entry below |
+| **Wave 2**: improve the seven | Dec 6-8 | Student playtested; Claude tuned difficulty, added sound, fixed bugs | PR #4, `PLAYTEST_NOTES.md`, entry below |
+
+Note: the repository's first commit is Oct 23, after both Canvas due dates (Oct 5 and Oct 12), so Git holds no snapshot of the cabinet "as of the Wave 1 submission on Oct 5".
+
+---
+
+## 2026-10-23: Wave 1 core: cabinet shell and six games (PR #2, reconstructed)
+
+**Delegated to:** Claude Code cloud session (branch `claude/kind-einstein-5pu5ws`).
+
+**Task:** Build the shared cabinet UI and the six non-Imitation games, each playable in normal and flipped roles, as a static site.
+
+**AI output:** Cabinet shell (menu, mode toggle, rules, pause/restart/flip, touch pad, deep links). Snake, Breakout, Splat, Asteroids, Missile Command and Pong (game of choice), each with a real role reversal. A shared game contract and registry. Docs in `docs/`. `netlify.toml`. Commits `370a72d`, `df42e49`.
+
+**How it was verified:** by Claude, as reported in PR #2: `npm test` 124/124, using seeded simulations that show every flipped mode is winnable and losable. `npm run test:browser` 24/24 in headless Chromium. PR #2 says no manual playtesting had been done at that point.
+
+---
+
+## 2026-10-23: Wave 1 Imitation prototype (PR #1, reconstructed)
+
+**Delegated to:** Claude Code cloud session (branch `claude/great-lovelace-fyopve`).
+
+**Task:** Build Imitation as an isolated prototype in `prototypes/imitation/`: two-browser play, practice against the built-in bot, a flipped mode, and matchmaking that doesn't connect instantly.
+
+**AI output:** WebRTC two-browser match with manual invite/reply codes (no server), a hidden coin flip routing the judge to the partner or the bot after the same random 4-10 s wait, Practice mode, and a Flipped mode where the computer judges you. Commit `55a133c`.
+
+**How it was verified:** by Claude, as reported in PR #1: unit tests 6/6, and e2e 7/7 over three runs with two separate browser processes on one machine. Reported as blocked: Claude in the browser (the bot is a local rule-based chatbot), automatic stranger matchmaking, and cross-network testing.
+
+---
+
+## 2026-10-23: Wave 2 original game, Echo Heist (reconstructed)
+
+**Delegated to:** Claude Code cloud session (branch `claude/trusting-gates-j0jntb`, no PR).
+
+**Task:** Invent an original game as an isolated prototype in `prototypes/wave2-original/`.
+
+**AI output:** Echo Heist. Each cleared round records your route as an "Echo" that replays and hunts you in later rounds. It has its own sound with mute and volume, touch controls, and level-select URL parameters for testing. Commit `38a71d2`.
+
+**How it was verified:** by Claude, per the commit and its README: rule tests with an exact solver (13/13 when re-run on Dec 6) and a browser test (9/9, 0 console errors).
+
 ---
 
 ## 2026-12-06 — Integrate the three workstreams and audit against the requirements
